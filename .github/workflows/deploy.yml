@@ -1,14 +1,12 @@
 name: Deploy restaurant ordering preview
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: restaurant-preview
   cancel-in-progress: true
 jobs:
   deploy:
