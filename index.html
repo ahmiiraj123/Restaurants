@@ -24,7 +24,7 @@ let table=null,restaurant=null,items=[],categories=[],cart={},category="All",sta
 const el=id=>document.getElementById(id);const addOrderId=new URLSearchParams(location.search).get("add_to_order");let tableBusy=false;const unassignedOrderKey="tt-unassigned-dine-in-order";
 function say(message,bad=false){el("notice").textContent=message;el("notice").classList.toggle("error",bad);el("notice").classList.remove("hidden")}
 async function init(){
- const params=new URLSearchParams(location.search);const token=params.get("table");
+ const params=new URLSearchParams(location.search);const token=params.get("table");const directJoinCode=params.get("join_code");if(directJoinCode&&token){const {data:joined,error:joinError}=await db.rpc("join_existing_order",{p_qr_token:token,p_code:directJoinCode});if(!joinError&&joined?.length){location.href="./?table="+encodeURIComponent(token)+"&add_to_order="+encodeURIComponent(joined[0].order_id);return}else{say(joinError?.message||"The joining link has expired. Ask the guest for a new QR code.",true)}}
  if(!token){table={restaurant_id:RID,restaurant_name:"Table & Thyme",currency:"GBP",table_name:"No table selected",qr_token:null,availability_status:"available"}}
  else {const {data,error}=await db.rpc("get_qr_table",{p_qr_token:token});if(error||!data?.length){say("This table QR code is not active. Please ask a member of staff.",true);el("tableLabel").textContent="Invalid table QR";return}table=data[0]}
  restaurant={id:table.restaurant_id,name:table.restaurant_name,currency:table.currency};el("tableLabel").textContent=table.table_name;
