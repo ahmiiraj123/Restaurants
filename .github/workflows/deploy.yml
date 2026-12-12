@@ -1,5 +1,8 @@
 name: Deploy restaurant ordering preview
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 permissions:
   contents: read
