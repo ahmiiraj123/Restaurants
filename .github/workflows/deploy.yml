@@ -24,6 +24,23 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Validate inline JavaScript in every HTML page
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          count = 0
+          for page in sorted(Path(".").glob("*.html")):
+              html = page.read_text(encoding="utf-8")
+              for index, script in enumerate(re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.I | re.S)):
+                  if not script.strip():
+                      continue
+                  target = Path("/tmp") / f"restaurant-{page.stem}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(target)], check=True)
+                  count += 1
+          print(f"Validated {count} inline JavaScript blocks.")
+          PY
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
@@ -31,3 +48,13 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed customer menu
+        env:
+          SITE_URL: \${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          test -n "$SITE_URL"
+          curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "\${SITE_URL%/}/index.html" -o /tmp/deployed-index.html
+          grep -q "change_table_session_cart_item" /tmp/deployed-index.html
+          grep -q "host_token" /tmp/deployed-index.html
+          echo "Deployment smoke test passed: customer menu and shared-basket/host code are live at $SITE_URL"
