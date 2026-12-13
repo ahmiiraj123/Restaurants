@@ -55,6 +55,41 @@ body{background:radial-gradient(ellipse at 12% 0%,#e7eddf 0,transparent 34%),var
 @media(max-width:360px){.grid{grid-template-columns:1fr}.dishart{height:150px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
+
+/* Compact table-session controls: keep the food menu as the visual priority */
+#notice{margin:10px 0;padding:8px 12px;font-size:11px}
+#customerTableNumber{margin:7px 0;padding:7px 11px;font-size:11px}
+#tableGuestsPanel{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 14px;margin:7px 0!important;padding:10px 13px!important;border-radius:14px;background:#fffefa;border-color:#e3e5db;box-shadow:0 3px 12px #20372b06}
+#tableGuestsPanel>div:first-child{display:flex;align-items:center;gap:9px;white-space:nowrap}
+#tableGuestsPanel b,#sessionInvitePanel b{font-size:12px;color:#254734}
+#tableGuestCount{padding:4px 8px;font-size:10px}
+#tableGuestNames{margin:0!important;gap:5px!important;align-items:center}
+#tableGuestNames .chip{padding:4px 9px;font-size:10px}
+#sessionInvitePanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;margin:7px 0 14px!important;padding:11px 14px!important;border-radius:15px;background:#fffefa;border-color:#e3e5db;box-shadow:0 3px 12px #20372b06}
+#sessionInvitePanel>.row{display:contents}
+#sessionInvitePanel>.row>div:first-child{min-width:0}
+#sessionInvitePanel>.row>div:first-child p{margin:2px 0 4px;font-size:10px;line-height:1.4}
+#sessionInviteCode{font:24px/1 Georgia,serif!important;letter-spacing:4px!important;padding:3px 0!important;color:#244c38}
+#sessionInviteQr{grid-column:2;grid-row:1/3;padding:4px!important;border:1px solid #e8e7dd;border-radius:9px!important;line-height:0}
+#sessionInviteQr canvas,#sessionInviteQr img{width:68px!important;height:68px!important;display:block}
+#sessionInviteExpiry{grid-column:1;margin:0!important;font-size:10px;line-height:1.35}
+#sessionOrderPermission{grid-column:1/-1;margin:7px 0 0!important;padding:8px 10px!important;border-radius:11px;background:#f5f6f0;font-size:11px}
+#sessionOrderPermission>div:first-of-type{margin-top:5px!important;gap:5px!important}
+#sessionOrderPermission .pill{padding:6px 10px;font-size:10px}
+#sessionOrderPermission .muted{margin-top:4px!important;font-size:10px}
+#tableGuestsPanel,#sessionInvitePanel{animation:sessionReveal .25s ease-out both}
+@keyframes sessionReveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+ #tableGuestsPanel{grid-template-columns:1fr;gap:6px;padding:9px 11px!important}
+ #tableGuestNames{padding-left:1px}
+ #sessionInvitePanel{grid-template-columns:minmax(0,1fr) 60px;gap:4px 9px;padding:10px 11px!important}
+ #sessionInviteQr canvas,#sessionInviteQr img{width:56px!important;height:56px!important}
+ #sessionInviteCode{font-size:22px!important}
+ #sessionOrderPermission{grid-column:1/-1}
+ #sessionOrderPermission>div:first-of-type{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){#tableGuestsPanel,#sessionInvitePanel{animation:none}}
+
 </style></head><body><main class="wrap">
 <header class="top"><div><div class="brand">table <span>&</span> thyme</div><div class="tag">A little taste of something special</div></div></header>
 <section class="hero hidden"><div><div class="eyebrow">Freshly prepared · Thoughtfully served</div><h1>Good food.<br>Good company.</h1><p>Browse our menu, choose your favourites and send your order directly to the kitchen.</p><span class="chip" id="tableLabel">Connecting to your table…</span></div><div class="hero-art" aria-label="Illustration of a plated meal"><svg viewBox="0 0 240 160" role="img" aria-label="A beautifully plated meal" style="width:min(100%,240px);height:auto"><ellipse cx="120" cy="91" rx="89" ry="52" fill="#fffdf8" stroke="#c8c5b6" stroke-width="2"/><ellipse cx="120" cy="91" rx="69" ry="37" fill="#e8e6d7" stroke="#b9bea5" stroke-width="2"/><path d="M82 98c8-26 29-38 47-25 12-13 31-4 31 13-4 20-29 27-49 21-14 3-23-1-29-9" fill="#7b9666"/><circle cx="99" cy="76" r="11" fill="#d87850"/><circle cx="135" cy="98" r="12" fill="#d9b45f"/><path d="M113 70q8-11 16 0M148 77q9-6 12 4M89 103q6 7 14 5" stroke="#315d45" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div></section>
