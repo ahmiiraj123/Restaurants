@@ -169,7 +169,7 @@ $("downloadReport").onclick=async()=>{
    db.from("dining_tables").select("id,table_name,availability_status").eq("restaurant_id",RID)
   ]);
   if(oe||ie||re)throw new Error((oe||ie||re).message);
-  const os=orders||[],sold=os.filter(o=>o.status==="served"),sales=sold.reduce((s,o)=>s+Number(o.subtotal||0),0),avg=sold.length?sales/sold.length:0,cancelled=os.filter(o=>o.status==="cancelled").length;
+  const os=orders||[],sold=os.filter(o=>["served","completed"].includes(o.status)),sales=sold.reduce((s,o)=>s+Number(o.subtotal||0),0),avg=sold.length?sales/sold.length:0,cancelled=os.filter(o=>o.status==="cancelled").length;
   const productMap=new Map();(items||[]).filter(i=>i.orders?.status==="served").forEach(i=>{const v=productMap.get(i.item_name)||{qty:0,revenue:0};v.qty+=Number(i.quantity||0);v.revenue+=Number(i.line_total||0);productMap.set(i.item_name,v)});
   const products=[...productMap.entries()].sort((a,b)=>b[1].qty-a[1].qty).slice(0,12);
   const reqs=requests||[],openReq=reqs.filter(r=>["open","acknowledged"].includes(r.status)).length;
