@@ -40,10 +40,10 @@ jobs:
               raise SystemExit("Expected exactly one visible release timestamp")
           html = re.sub(r"<!-- Last updated: [^>]* -->", f"<!-- Last updated: {label} -->", html, count=1)
           path.write_text(html, encoding="utf-8")
-          for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html", "order-status.html", "404.html"]:
+          for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html", "order-status.html", "404.html", "settings.html", "qr-codes.html"]:
               page = Path(filename)
               source = page.read_text(encoding="utf-8")
-              updated = re.sub(r'<time class="staff-release-time">[^<]*</time>', f'<time class="staff-release-time">{label}</time>', source)
+              updated = re.sub(r'<time class="staff-release-time">2026-12-13 17:12:45 UTC<]*</time>', f'<time class="staff-release-time">{label}</time>', source)
               page.write_text(updated, encoding="utf-8")
           print(f"Visible release timestamp: {label}")
           PY
@@ -86,14 +86,20 @@ jobs:
           grep -Fq "table={...data[0],qr_token:token}" /tmp/deployed-index.html
           grep -q "host_token" /tmp/deployed-index.html
           grep -Fq 'id="goBackToOrder"' /tmp/deployed-index.html
-          for file in management.html kitchen.html admin.html screen.html waiter.html order-status.html 404.html; do
+          for file in management.html kitchen.html admin.html screen.html waiter.html order-status.html 404.html settings.html qr-codes.html; do
             curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/$file?v=$GITHUB_SHA" -o "/tmp/$file"
             expected_staff_stamp=$(grep -o '<time class="staff-release-time">[^<]*</time>' "$file")
             grep -Fq "$expected_staff_stamp" "/tmp/$file"
           done
           grep -Fq 'id="guestWifiCard"' /tmp/order-status.html
           grep -Fq 'get_order_guest_wifi' /tmp/order-status.html
-          grep -Fq 'id="wifiForm"' /tmp/management.html
+          grep -Fq 'id="wifiForm"' /tmp/settings.html
+          grep -Fq 'id="staffForm"' /tmp/settings.html
+          grep -Fq 'id="requestRetention"' /tmp/settings.html
+          grep -Fq 'get_waiter_board' /tmp/waiter.html
+          grep -Fq 'claim_ready_order' /tmp/waiter.html
+          grep -Fq 'data-from="ready"' /tmp/kitchen.html
+          ! grep -q 'id="wifiForm"' /tmp/management.html
           echo "Guest Wi-Fi customer and owner panels verified"
           grep -Fq 'advance_kitchen_items' /tmp/kitchen.html
           grep -Fq 'kitchen_status' /tmp/order-status.html
