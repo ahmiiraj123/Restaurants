@@ -91,6 +91,10 @@ jobs:
             expected_staff_stamp=$(grep -o '<time class="staff-release-time">[^<]*</time>' "$file")
             grep -Fq "$expected_staff_stamp" "/tmp/$file"
           done
+          grep -Fq 'id="guestWifiCard"' /tmp/order-status.html
+          grep -Fq 'get_order_guest_wifi' /tmp/order-status.html
+          grep -Fq 'id="wifiForm"' /tmp/management.html
+          echo "Guest Wi-Fi customer and owner panels verified"
           missing_status=$(curl --retry 3 --retry-delay 2 -sSL -o /tmp/custom-404.html -w '%{http_code}' "${SITE_URL%/}/missing-page-$GITHUB_SHA")
           test "$missing_status" = "404"
           grep -Fq "Page not found." /tmp/custom-404.html
