@@ -40,7 +40,7 @@ jobs:
               raise SystemExit("Expected exactly one visible release timestamp")
           html = re.sub(r"<!-- Last updated: [^>]* -->", f"<!-- Last updated: {label} -->", html, count=1)
           path.write_text(html, encoding="utf-8")
-          for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html", "order-status.html", "404.html", "settings.html", "qr-codes.html"]:
+          for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html", "order-status.html", "404.html", "settings.html", "qr-codes.html", "history.html"]:
               page = Path(filename)
               source = page.read_text(encoding="utf-8")
               updated, count = re.subn(r'<time class="staff-release-time">[^<]*</time>', f'<time class="staff-release-time">{label}</time>', source)
@@ -88,7 +88,7 @@ jobs:
           grep -Fq "table={...data[0],qr_token:token}" /tmp/deployed-index.html
           grep -q "host_token" /tmp/deployed-index.html
           grep -Fq 'id="goBackToOrder"' /tmp/deployed-index.html
-          for file in management.html kitchen.html admin.html screen.html waiter.html order-status.html 404.html settings.html qr-codes.html; do
+          for file in management.html kitchen.html admin.html screen.html waiter.html order-status.html 404.html settings.html qr-codes.html history.html; do
             curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/$file?v=$GITHUB_SHA" -o "/tmp/$file"
             expected_staff_stamp=$(grep -o '<time class="staff-release-time">[^<]*</time>' "$file")
             grep -Fq "$expected_staff_stamp" "/tmp/$file"
@@ -104,7 +104,13 @@ jobs:
           ! grep -q 'id="wifiForm"' /tmp/management.html
           grep -Fq "search_orders_page" /tmp/management.html
           grep -Fq "restaurant_report_summary" /tmp/management.html
-          grep -Fq "search_requests_page" /tmp/settings.html
+          grep -Fq "search_requests_page" /tmp/history.html
+          grep -Fq "search_orders_page" /tmp/history.html
+          grep -Fq 'id="tableForm"' /tmp/settings.html
+          ! grep -Fq 'id="tableForm"' /tmp/management.html
+          ! grep -Fq 'id="requests"' /tmp/settings.html
+          grep -Fq "Tableless ordering" /tmp/qr-codes.html
+          grep -Fq "workspaceMenu" /tmp/management.html
           grep -Fq "tt-session:" /tmp/deployed-index.html
           grep -Fq "tt-order:" /tmp/order-status.html
           echo "Optimised history and realtime code verified"
