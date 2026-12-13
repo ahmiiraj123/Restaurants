@@ -55,6 +55,6 @@ jobs:
           set -euo pipefail
           test -n "$SITE_URL"
           curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/index.html" -o /tmp/deployed-index.html
-          grep -q "change_table_session_cart_item" /tmp/deployed-index.html
+          grep -q "change_table_session_shared_basket_item" /tmp/deployed-index.html
           grep -q "host_token" /tmp/deployed-index.html
           echo "Deployment smoke test passed: customer menu and shared-basket/host code are live at $SITE_URL"
