@@ -111,6 +111,11 @@ jobs:
           ! grep -Fq 'id="requests"' /tmp/settings.html
           grep -Fq "Tableless ordering" /tmp/qr-codes.html
           grep -Fq "workspaceMenu" /tmp/management.html
+          for page in management settings kitchen waiter qr-codes history; do
+            grep -Fq "positionWorkspaceMenu" "/tmp/$page.html"
+            grep -Fq "overflow:visible;flex-wrap:wrap;position:relative" "/tmp/$page.html"
+          done
+          echo "Viewport-safe workspace dropdown verified in all staff pages"
           grep -Fq "tt-session:" /tmp/deployed-index.html
           grep -Fq "tt-order:" /tmp/order-status.html
           echo "Optimised history and realtime code verified"
