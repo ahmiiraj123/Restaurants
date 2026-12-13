@@ -22,6 +22,28 @@ button{font:inherit;cursor:pointer}.global-print,.qr-print{border:1px solid #dce
 .qr-brand .brand-word{color:#fff;font:700 20px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.45px}
 .qr-brand .release-stamp{min-width:0;color:#c1cbe1;overflow-wrap:anywhere;font-size:11px}
 @media(max-width:850px){.qr-wrap{padding-top:18px}.qr-brand-inner{min-height:62px}.qr-brand .brand-word{font-size:17px}}
+
+/* Attached workspace rail: match Management's left edge without fixed overlay. */
+@media screen {
+ .qr-wrap{width:100%;max-width:none;margin:0;padding:0}
+ .qr-brand-inner{max-width:none;padding:12px 24px}
+ .qr-layout{grid-template-columns:var(--staff-side-width,244px) minmax(0,1fr);gap:0;align-items:stretch;min-height:calc(100vh - 76px)}
+ .qr-sidebar{align-self:stretch;min-width:0;margin:0;padding:22px 14px;background:#fff;border:0;border-right:1px solid var(--staff-border,#e1e5ed);border-radius:0;box-shadow:none}
+ .qr-nav{position:sticky;top:16px}
+ .qr-main{min-width:0;padding:25px 30px 40px}
+ .qr-nav>a,.qr-nav .workspace-menu>summary{width:100%;min-height:43px;gap:12px;padding:11px 12px;border-radius:8px;color:#38445a;font:650 14px/1.35 system-ui,sans-serif}
+ .qr-nav a:hover,.qr-nav .workspace-menu>summary:hover{background:#f0f3f9;color:#2547b5}
+ .qr-nav>a[aria-current]{background:#e8edfb;color:#2e4db3}
+}
+@media screen and (max-width:850px){
+ .qr-brand-inner{padding:10px 14px}
+ .qr-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+ .qr-sidebar{padding:5px 10px;border-right:0;border-bottom:1px solid var(--staff-border,#e1e5ed)}
+ .qr-sidebar>summary{margin:0;color:#38445a}
+ .qr-nav{position:static;padding:5px 0 8px}
+ .qr-main{padding:18px 16px 32px}
+}
+@media print{.qr-main{padding:0}.qr-layout{min-height:0}}
 </style></head>
 <body><header class="qr-brand no-print"><div class="qr-brand-inner"><span class="brand-mark">T</span><span class="brand-word">Table &amp; Thyme</span><div class="release-stamp">Last updated: <time class="staff-release-time">2026-12-13 17:12:45 UTC</time></div></div></header><div class="qr-wrap">
 <div class="qr-layout"><details class="qr-sidebar no-print" id="qrSidebar" open><summary>Navigation <span aria-hidden="true">⌄</span></summary><nav class="qr-nav" id="staffSidebar" aria-label="QR codes"><a class="active" href="#mainContent" aria-current="page"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><path d="M15 15h3v3h3v3h-6z"/></svg><span>QR codes</span></a><span id="workspaceNav"></span></nav></details>
