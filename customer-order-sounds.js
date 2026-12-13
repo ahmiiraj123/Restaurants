@@ -1,12 +1,10 @@
-/* Order sounds are opt-out across both customer pages on this device. */
+/* Manual mute lasts only for this page instance, not a reload. */
 (() => {
   const button = document.getElementById('customerSoundToggle');
   if (!button || new URLSearchParams(location.search).get('receipt') === '1') return;
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) { button.hidden = true; return; }
-  const storageKey = 'tt-customer-order-sound';
   let audio, muted = false;
-  try { muted = localStorage.getItem(storageKey) === 'off'; } catch {}
   const available = () => !document.body.classList.contains('receipt-only');
   function updateButton() {
     const on = !muted && audio?.state === 'running';
@@ -24,21 +22,14 @@
       updateButton();
     } catch { updateButton(); }
   }
-  function saveMute(value) {
+  function setMuted(value) {
     muted = value;
-    try { localStorage.setItem(storageKey, value ? 'off' : 'on'); } catch {}
     if (muted && audio?.state === 'running') audio.suspend().catch(() => {});
     updateButton();
   }
   button.addEventListener('click', () => {
-    if (!muted && audio?.state === 'running') saveMute(true);
-    else { saveMute(false); unlock(); }
-  });
-  window.addEventListener('storage', event => {
-    if (event.key !== storageKey) return;
-    muted = event.newValue === 'off';
-    if (muted && audio?.state === 'running') audio.suspend().catch(() => {});
-    updateButton();
+    if (!muted && audio?.state === 'running') setMuted(true);
+    else { setMuted(false); unlock(); }
   });
   for (const event of ['click', 'pointerup', 'touchend', 'keydown', 'wheel', 'scroll']) {
     document.addEventListener(event, e => {
