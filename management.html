@@ -189,7 +189,34 @@ $("downloadReport").onclick=async()=>{
   footer();doc.save("table-and-thyme-"+period+"-report-"+now.toISOString().slice(0,10)+".pdf");msg("Designed PDF report downloaded.");
  }catch(e){msg(e.message||"Could not create the PDF report.",true)}finally{button.disabled=false;button.textContent="Download PDF"}
 };
-async function boot(){if(!await guard())return;showPanel(location.hash.slice(1)||"dashboard");let live=false,timer=null,busy=false,pending=false;const refreshVisible=async()=>{if(busy){pending=true;return}busy=true;try{const panel=location.hash.slice(1);if(canViewPanel(panel)){if(panel==="orders")await loadOrders();if(panel==="requests")await loadRequests();if(panel==="menu")await loadMenu();if(panel==="reviews")await loadReviews();if(panel==="reports")await loadReports();if(panel==="dashboard")await loadDashboard()}}finally{busy=false;if(pending){pending=false;queueRefresh()}}};const queueRefresh=()=>{clearTimeout(timer);timer=setTimeout(refreshVisible,150)};db.channel("management-live").on("postgres_changes",{event:"*",schema:"public",table:"orders",filter:"restaurant_id=eq."+RID},queueRefresh).on("postgres_changes",{event:"*",schema:"public",table:"order_items"},queueRefresh).on("postgres_changes",{event:"*",schema:"public",table:"service_requests",filter:"restaurant_id=eq."+RID},queueRefresh).on("postgres_changes",{event:"*",schema:"public",table:"dining_tables",filter:"restaurant_id=eq."+RID},queueRefresh).on("postgres_changes",{event:"*",schema:"public",table:"table_sessions",filter:"restaurant_id=eq."+RID},queueRefresh).subscribe(st=>{live=st==="SUBSCRIBED";if(live)queueRefresh()});let lastCheck=Date.now();setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastCheck>=(live?10000:4000)){lastCheck=Date.now();queueRefresh()}},1000);window.addEventListener("focus",queueRefresh);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")queueRefresh()})}boot();
+async function boot(){
+ if(!await guard())return;showPanel(location.hash.slice(1)||"dashboard");
+ let live=false,timer=null,busy=false,pending=false;
+ const selected=()=>location.hash.slice(1);
+ const refreshVisible=async()=>{if(busy){pending=true;return}busy=true;try{const panel=selected();if(canViewPanel(panel)){if(panel==="orders")await loadOrders();if(panel==="requests")await loadRequests();if(panel==="menu")await loadMenu();if(panel==="reviews")await loadReviews();if(panel==="reports")await loadReports();if(panel==="dashboard")await loadDashboard()}}finally{busy=false;if(pending){pending=false;queueRefresh()}}};
+ const queueRefresh=()=>{clearTimeout(timer);timer=setTimeout(refreshVisible,150)};
+ const subscriptions={
+  orders:["dashboard","orders","reports","reviews"],order_items:["dashboard","orders","reports"],
+  service_requests:["dashboard","requests","reports"],dining_tables:["dashboard","orders","requests","reviews"],
+  table_sessions:["dashboard","orders"],menu_items:["menu"],menu_categories:["menu"],customer_reviews:["reviews"]
+ };
+ let channel=db.channel("management-live");
+ for(const [source,panels] of Object.entries(subscriptions)){
+  const spec={event:"*",schema:"public",table:source};
+  if(source!=="order_items")spec.filter="restaurant_id=eq."+RID;
+  channel=channel.on("postgres_changes",spec,()=>{if(panels.includes(selected()))queueRefresh()});
+ }
+ channel.subscribe(st=>{live=st==="SUBSCRIBED";if(live)queueRefresh()});
+ let lastCheck=Date.now();
+ setInterval(()=>{
+  if(document.visibilityState!=="visible")return;
+  const backgroundPanel=["menu","reviews","reports"].includes(selected()),interval=backgroundPanel?(live?30000:15000):(live?10000:4000);
+  if(Date.now()-lastCheck>=interval){lastCheck=Date.now();queueRefresh()}
+ },1000);
+ window.addEventListener("focus",queueRefresh);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")queueRefresh()});
+}
+boot();
 let lastSoundOrders=new Map(),lastSoundRequests=new Map(),lateSounded=new Set();
 function playAlert(kind){window.playStaffOrderSound?.(kind)}
 async function watchSoundEvents(){if(!session||!canViewPanel("dashboard"))return;const os=floor.orders,rs=floor.requests;if(!os||!rs)return;const currentO=new Map(os.map(o=>[o.id,o.status])),currentR=new Map(rs.map(r=>[r.id,r.status]));if(lastSoundOrders.size){for(const o of os){if(!lastSoundOrders.has(o.id)){playAlert("order");break}if(lastSoundOrders.get(o.id)!==o.status){playAlert("status");break}}}if(lastSoundRequests.size){for(const r of rs){if(!lastSoundRequests.has(r.id)){playAlert("request");break}if(lastSoundRequests.get(r.id)!==r.status){playAlert("status");break}}}const now=Date.now();for(const r of rs){if(!["open","acknowledged","accepted"].includes(r.status))continue;const age=(now-new Date(r.created_at).getTime())/60000;for(const threshold of [5,10]){const key=r.id+":"+threshold;if(age>=threshold&&!lateSounded.has(key)){lateSounded.add(key);playAlert("late");msg((threshold===10?"URGENT: request waiting 10+ minutes — ":"Request overdue — ")+(r.dining_tables?.table_name||r.table_name_snapshot||"Table")+" · "+r.request_type.replaceAll("_"," "));}}}lastSoundOrders=currentO;lastSoundRequests=currentR}
