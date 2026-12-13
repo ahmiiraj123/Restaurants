@@ -1,25 +1,39 @@
-/* Manual mute lasts only for this page instance, not a reload. */
+/* Remember enabled sound in this tab. Manual mute still applies only to the current page load. */
 (() => {
   const button = document.getElementById('customerSoundToggle');
   if (!button || new URLSearchParams(location.search).get('receipt') === '1') return;
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) { button.hidden = true; return; }
-  let audio, muted = false;
+  const preferenceKey = 'tt-customer-sound-enabled';
+  let audio, muted = false, wanted = false;
+  try { wanted = sessionStorage.getItem(preferenceKey) === '1'; } catch {}
   const available = () => !document.body.classList.contains('receipt-only');
+  function rememberEnabled() {
+    wanted = true;
+    try { sessionStorage.setItem(preferenceKey, '1'); } catch {}
+  }
   function updateButton() {
-    const on = !muted && audio?.state === 'running';
+    const on = !muted && wanted;
+    const playingAllowed = audio?.state === 'running';
     button.textContent = on ? 'Disable sound' : 'Enable sound';
-    button.dataset.soundState = muted ? 'muted' : on ? 'enabled' : 'waiting';
+    button.setAttribute('aria-pressed', String(on));
+    button.dataset.soundState = muted ? 'muted' : on ? playingAllowed ? 'enabled' : 'armed' : 'waiting';
+    button.title = on && !playingAllowed ? 'Sound is on. Your browser may need a tap anywhere on this page before it can play.' : '';
+  }
+  function onAudioState() {
+    if (!muted && audio?.state === 'running') rememberEnabled();
+    updateButton();
   }
   function unlock() {
-    if (muted || !available() || audio?.state === 'running') return;
+    if (muted || !available()) return;
+    if (audio?.state === 'running') { onAudioState(); return; }
     try {
       if (!audio || audio.state === 'closed') {
         audio = new Audio();
-        audio.addEventListener('statechange', updateButton);
+        audio.addEventListener('statechange', onAudioState);
       }
-      audio.resume().then(updateButton, updateButton);
-      updateButton();
+      audio.resume().then(onAudioState, updateButton);
+      onAudioState();
     } catch { updateButton(); }
   }
   function setMuted(value) {
@@ -28,8 +42,8 @@
     updateButton();
   }
   button.addEventListener('click', () => {
-    if (!muted && audio?.state === 'running') setMuted(true);
-    else { setMuted(false); unlock(); }
+    if (!muted && wanted) setMuted(true);
+    else { setMuted(false); rememberEnabled(); unlock(); updateButton(); }
   });
   for (const event of ['click', 'pointerup', 'touchend', 'keydown', 'wheel', 'scroll']) {
     document.addEventListener(event, e => {
@@ -55,4 +69,5 @@
     });
   };
   updateButton();
+  if (wanted) unlock();
 })();
