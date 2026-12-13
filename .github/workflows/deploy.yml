@@ -43,7 +43,9 @@ jobs:
           for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html", "order-status.html", "404.html", "settings.html", "qr-codes.html"]:
               page = Path(filename)
               source = page.read_text(encoding="utf-8")
-              updated = re.sub(r'<time class="staff-release-time">2026-12-13 17:12:45 UTC<]*</time>', f'<time class="staff-release-time">{label}</time>', source)
+              updated, count = re.subn(r'<time class="staff-release-time">[^<]*</time>', f'<time class="staff-release-time">{label}</time>', source)
+              if count != 1:
+                  raise SystemExit(f"Expected one visible release timestamp in {filename}")
               page.write_text(updated, encoding="utf-8")
           print(f"Visible release timestamp: {label}")
           PY
@@ -100,6 +102,12 @@ jobs:
           grep -Fq 'claim_ready_order' /tmp/waiter.html
           grep -Fq 'data-from="ready"' /tmp/kitchen.html
           ! grep -q 'id="wifiForm"' /tmp/management.html
+          grep -Fq "search_orders_page" /tmp/management.html
+          grep -Fq "restaurant_report_summary" /tmp/management.html
+          grep -Fq "search_requests_page" /tmp/settings.html
+          grep -Fq "tt-session:" /tmp/deployed-index.html
+          grep -Fq "tt-order:" /tmp/order-status.html
+          echo "Optimised history and realtime code verified"
           echo "Guest Wi-Fi customer and owner panels verified"
           grep -Fq 'advance_kitchen_items' /tmp/kitchen.html
           grep -Fq 'kitchen_status' /tmp/order-status.html
