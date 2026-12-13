@@ -24,6 +24,24 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Stamp customer menu with the current release time
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import re, subprocess
+          stamp = datetime.fromtimestamp(int(subprocess.check_output(["git", "show", "-s", "--format=%ct", "HEAD"], text=True).strip()), timezone.utc)
+          iso = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+          label = stamp.strftime("%Y-%m-%d %H:%M:%S UTC")
+          path = Path("index.html")
+          html = path.read_text(encoding="utf-8")
+          html, count = re.subn(r'<time id="release-update-time" datetime="[^"]*">[^<]*</time>', f'<time id="release-update-time" datetime="{iso}">{label}</time>', html)
+          if count != 1:
+              raise SystemExit("Expected exactly one visible release timestamp")
+          html = re.sub(r"<!-- Last updated: [^>]* -->", f"<!-- Last updated: {label} -->", html, count=1)
+          path.write_text(html, encoding="utf-8")
+          print(f"Visible release timestamp: {label}")
+          PY
       - name: Validate inline JavaScript in every HTML page
         run: |
           python3 - <<'PY'
@@ -54,7 +72,10 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SITE_URL"
-          curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/index.html" -o /tmp/deployed-index.html
+          curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/index.html?v=$GITHUB_SHA" -o /tmp/deployed-index.html
+          expected_stamp=$(grep -o '<time id="release-update-time"[^<]*</time>' index.html)
+          grep -Fq "$expected_stamp" /tmp/deployed-index.html
+          echo "Verified exact visible timestamp: $expected_stamp"
           grep -q "change_table_session_shared_basket_item" /tmp/deployed-index.html
           grep -q "host_token" /tmp/deployed-index.html
           echo "Deployment smoke test passed: customer menu and shared-basket/host code are live at $SITE_URL"
