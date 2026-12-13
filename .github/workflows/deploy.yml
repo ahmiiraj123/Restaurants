@@ -40,7 +40,7 @@ jobs:
               raise SystemExit("Expected exactly one visible release timestamp")
           html = re.sub(r"<!-- Last updated: [^>]* -->", f"<!-- Last updated: {label} -->", html, count=1)
           path.write_text(html, encoding="utf-8")
-          for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html"]:
+          for filename in ["management.html", "kitchen.html", "admin.html", "screen.html", "waiter.html", "order-status.html", "404.html"]:
               page = Path(filename)
               source = page.read_text(encoding="utf-8")
               updated = re.sub(r'<time class="staff-release-time">[^<]*</time>', f'<time class="staff-release-time">{label}</time>', source)
@@ -85,9 +85,15 @@ jobs:
           grep -q "get_table_session_cart" /tmp/deployed-index.html
           grep -Fq "table={...data[0],qr_token:token}" /tmp/deployed-index.html
           grep -q "host_token" /tmp/deployed-index.html
-          for file in management.html kitchen.html admin.html screen.html waiter.html; do
+          grep -Fq 'id="goBackToOrder"' /tmp/deployed-index.html
+          for file in management.html kitchen.html admin.html screen.html waiter.html order-status.html 404.html; do
             curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/$file?v=$GITHUB_SHA" -o "/tmp/$file"
             expected_staff_stamp=$(grep -o '<time class="staff-release-time">[^<]*</time>' "$file")
             grep -Fq "$expected_staff_stamp" "/tmp/$file"
           done
+          missing_status=$(curl --retry 3 --retry-delay 2 -sSL -o /tmp/custom-404.html -w '%{http_code}' "${SITE_URL%/}/missing-page-$GITHUB_SHA")
+          test "$missing_status" = "404"
+          grep -Fq "Page not found." /tmp/custom-404.html
+          grep -Fq 'href="/Restaurants/"' /tmp/custom-404.html
+          echo "Custom 404 verified with HTTP $missing_status"
           echo "Deployment smoke test passed: customer menu and shared-basket/host code are live at $SITE_URL"
