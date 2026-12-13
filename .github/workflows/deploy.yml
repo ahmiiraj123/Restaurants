@@ -76,6 +76,8 @@ jobs:
           expected_stamp=$(grep -o '<time id="release-update-time"[^<]*</time>' index.html)
           grep -Fq "$expected_stamp" /tmp/deployed-index.html
           echo "Verified exact visible timestamp: $expected_stamp"
-          grep -q "change_table_session_shared_basket_item" /tmp/deployed-index.html
+          grep -q "change_table_session_cart_item" /tmp/deployed-index.html
+          grep -q "get_table_session_cart" /tmp/deployed-index.html
+          grep -Fq "table={...data[0],qr_token:token}" /tmp/deployed-index.html
           grep -q "host_token" /tmp/deployed-index.html
           echo "Deployment smoke test passed: customer menu and shared-basket/host code are live at $SITE_URL"
