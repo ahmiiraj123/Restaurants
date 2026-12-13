@@ -68,7 +68,7 @@
   });
   for (const event of ['click', 'pointerup', 'touchend', 'keydown', 'wheel', 'scroll']) {
     document.addEventListener(event, e => {
-      if (!e.isTrusted || button.contains(e.target) || e.key === 'Escape') return;
+      if (!e.isTrusted || button.contains(e.target) || document.getElementById('customerMusicToggle')?.contains(e.target) || e.key === 'Escape') return;
       if ((event === 'wheel' || event === 'scroll') && !navigator.userActivation?.hasBeenActive) return;
       unlock(event !== 'wheel' && event !== 'scroll');
     }, { passive: true, capture: true });
