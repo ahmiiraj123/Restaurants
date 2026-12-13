@@ -140,3 +140,14 @@ body.tt-customer{--tt-ink:#302123;--tt-plum:#4a2331;--tt-plum-deep:#351923;--tt-
 @media(max-width:359px){.tt-customer .tt-mark{display:none}.tt-customer .tt-top .brand{font-size:18px}.tt-menu .hero{padding:21px 15px}.tt-menu .cart{grid-template-columns:minmax(0,1fr) auto}.tt-menu .cart .basket-icon{display:none}}
 @media(prefers-reduced-motion:reduce){.tt-customer *,.tt-customer *::before,.tt-customer *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.tt-customer{background:white}.tt-customer .tt-top{position:static}.tt-menu .cart,.tt-customer #customerSoundToggle{display:none!important}.tt-tracking .card{box-shadow:none}}
+
+/* Native order-type select: keep mobile picker and keyboard behavior. */
+.tt-menu #modal .tt-order-type{display:block;margin:16px 0;padding:13px;border:1px solid var(--tt-line);border-radius:14px;background:#fcf3ec;color:var(--tt-plum)}
+.tt-menu #modal .tt-order-type-title{display:block;margin:0 0 7px;font-size:13px;font-weight:760;line-height:1.3}
+.tt-menu #modal .tt-order-type-control{position:relative;display:block;color:var(--tt-copper)}
+.tt-menu #modal #orderType{display:block;width:100%;min-width:0;min-height:47px;margin:0;padding:8px 36px 8px 40px!important;appearance:none;-webkit-appearance:none;border:1px solid #dfc8ba!important;border-radius:10px!important;background:var(--tt-paper)!important;color:var(--tt-plum);font:700 16px/1.3 system-ui,sans-serif;cursor:pointer}
+.tt-menu #modal #orderType:focus-visible{outline:2px solid var(--tt-copper);outline-offset:2px}
+.tt-menu #modal .tt-order-type-icon,.tt-menu #modal .tt-order-type-chevron{position:absolute;top:50%;width:18px;height:18px;transform:translateY(-50%);pointer-events:none}
+.tt-menu #modal .tt-order-type-icon{left:12px}.tt-menu #modal .tt-order-type-chevron{right:12px}
+.tt-menu #modal #orderTypeHelp{display:block;margin-top:7px;font-size:12px;font-weight:500;color:var(--tt-muted)}
+@media(max-width:620px){.tt-menu #modal.modalback{place-items:end}.tt-menu #modal .modal{width:min(540px,calc(100vw - 28px));height:calc(100dvh - max(22px,env(safe-area-inset-top)));max-height:calc(100dvh - max(22px,env(safe-area-inset-top)));border-radius:20px 0 0 20px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
