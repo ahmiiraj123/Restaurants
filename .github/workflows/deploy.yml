@@ -57,6 +57,8 @@ jobs:
           count = 0
           for page in sorted(Path(".").glob("*.html")):
               html = page.read_text(encoding="utf-8")
+              if len(re.findall(r"<script\b", html, re.I)) != len(re.findall(r"</script\s*>", html, re.I)):
+                  raise SystemExit(f"Unclosed script tag: {page.name}")
               for index, script in enumerate(re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.I | re.S)):
                   if not script.strip():
                       continue
@@ -116,6 +118,14 @@ jobs:
             grep -Fq "overflow:visible;flex-wrap:wrap;position:relative" "/tmp/$page.html"
           done
           echo "Viewport-safe workspace dropdown verified in all staff pages"
+          curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/staff-ui.css?v=$GITHUB_SHA" -o /tmp/staff-ui.css
+          grep -Fq "staff-navy" /tmp/staff-ui.css
+          grep -Fq "staff-sidebar" /tmp/staff-ui.css || grep -Fq "#staffSidebar" /tmp/staff-ui.css
+          for page in management settings kitchen waiter qr-codes history admin; do
+            grep -Fq "staff-ui.css?v=sidebar-20261213" "/tmp/$page.html"
+          done
+          grep -Fq "await load();setInterval(" /tmp/waiter.html
+          echo "Shared staff UI and waiter startup verified"
           grep -Fq "tt-session:" /tmp/deployed-index.html
           grep -Fq "tt-order:" /tmp/order-status.html
           echo "Optimised history and realtime code verified"
