@@ -27,8 +27,8 @@ final class RestaurantController: UIViewController, WKNavigationDelegate, WKUIDe
     private let staffPages: Set<String> = ["admin.html","management.html","settings.html","history.html","kitchen.html","waiter.html","qr-codes.html","screen.html","404.html"]
     private let customerPages: Set<String> = ["","index.html","order-status.html","session-ended.html","404.html"]
     private func permitted(_ url: URL) -> Bool {
-        guard url.scheme == "https", url.host == base.host, url.port == nil, url.user == nil, url.password == nil, url.path.hasPrefix(base.path) || url.path == "/Restaurants" else { return false }
-        let page = url.path == "/Restaurants" ? "" : String(url.path.dropFirst(base.path.count))
+        guard url.scheme == "https", url.host == base.host, url.port == nil, url.user == nil, url.password == nil, url.path.hasPrefix("/Restaurants/") || url.path == "/Restaurants" else { return false }
+        let page = url.path == "/Restaurants" ? "" : String(url.path.dropFirst("/Restaurants/".count))
         return (staff ? staffPages : customerPages).contains(page)
     }
     override func viewDidLoad() {
