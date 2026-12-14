@@ -46,22 +46,34 @@ function mount(db,getContext){
  const supported="Notification" in window&&"serviceWorker" in navigator&&"PushManager" in window;
  const iosInstall=isIos()&&!standalone(),justPlaced=consumeOrderPlaced(id);
  const dialog=document.getElementById("orderPushPrompt"),promptButton=document.getElementById("orderPushPromptEnable"),promptCopy=document.getElementById("orderPushPromptCopy"),promptMessage=document.getElementById("orderPushPromptMessage");
- let enabled=supported&&Notification.permission==="granted"&&read(storageKey)==="1",busy=false;
+ const clip=document.getElementById("orderPushInstallClip"), heading=document.getElementById("orderPushPromptHeading"), intro=document.getElementById("orderPushPromptIntro"), close=dialog?.querySelector('form[method="dialog"] button');
+ let enabled=supported&&Notification.permission==="granted"&&read(storageKey)==="1",busy=false,showingGuide=false;
+ dialog?.addEventListener("close",()=>{if(clip)clip.pause();showingGuide=false;sync()});
  const say=t=>{message.textContent=t;if(promptMessage&&dialog?.open&&!(iosInstall&&!busy))promptMessage.textContent=t;};
  function sync(){
   button.textContent=busy?"Working…":enabled?"Turn off notifications":"Enable notifications";
-  button.disabled=busy||!supported||iosInstall;
-  if(promptButton)promptButton.disabled=button.disabled;
+  button.disabled=busy||(!iosInstall&&!supported);
+  if(promptButton){promptButton.disabled=button.disabled;promptButton.hidden=showingGuide;}
+  if(promptCopy)promptCopy.hidden=!showingGuide;
  }
- function showPrompt(){
-  if(!dialog?.showModal||dialog.open||enabled)return;
-  if(iosInstall){
-   promptMessage.textContent=installHelp;promptButton.hidden=true;promptCopy.hidden=false;
-  }else{
-   if(!supported||Notification.permission==="denied")return;
-   promptMessage.textContent="";promptButton.hidden=false;promptCopy.hidden=true;
+ function showPrompt(guide=false){
+  if(!dialog?.showModal||(!guide&&(dialog.open||enabled)))return;
+  if(!iosInstall&&(!supported||Notification.permission==="denied"))return;
+  showingGuide=guide;
+  if(heading)heading.textContent=guide?"Add Table & Thyme to Home Screen":"Get order updates";
+  if(intro)intro.textContent=guide?installHelp:"Get live updates about your order, even when this page is closed.";
+  if(close)close.textContent=guide?"Done":"Not now";
+  if(promptMessage)promptMessage.textContent=guide?"This Chrome example shows the same steps using Barberz.":"";
+  if(clip){
+   clip.hidden=!guide;
+   if(guide){
+    if(!clip.getAttribute("src"))clip.src="https://ahmiiraj123.github.io/Barberz/iphone-setup-guide-v2.mp4";
+    clip.currentTime=0;
+   }else clip.pause();
   }
-  dialog.showModal();
+  sync();
+  if(!dialog.open)dialog.showModal();
+  if(guide&&clip)void clip.play().catch(()=>{});
  }
  async function copyTrackingLink(){
   const url=trackLink(getContext()).href;
@@ -83,7 +95,8 @@ function mount(db,getContext){
   enabled=true;write(storageKey,"1");
  }
  async function toggle(){
-  if(busy||!supported||iosInstall)return;
+  if(iosInstall){showPrompt(true);return}
+  if(busy||!supported)return;
   busy=true;sync();
   const done=window.TTLoading?.begin?.(enabled?"Turning off notifications…":"Enabling notifications…");
   try{
@@ -117,7 +130,7 @@ function mount(db,getContext){
  promptButton?.addEventListener("click",toggle);
  promptCopy?.addEventListener("click",copyTrackingLink);
  copy?.addEventListener("click",copyTrackingLink);
- if(iosInstall)say(installHelp);
+ if(iosInstall)say("Tap Enable notifications to see how to set up order alerts on iPhone or iPad.");
  else if(!supported)say("This browser does not support background notifications. You can still track your order here.");
  else if(Notification.permission==="denied")say("Notifications are blocked. Allow them in your browser settings, then try again.");
  else if(enabled)say("Notifications are enabled for this order on this device.");

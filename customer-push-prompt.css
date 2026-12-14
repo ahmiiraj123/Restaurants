@@ -10,3 +10,5 @@
 .tt-push-actions button:disabled{opacity:.55}
 .tt-push-actions [hidden]{display:none!important}
 @media(max-width:360px){.tt-push-prompt{padding:18px}.tt-push-actions,.tt-push-actions form,.tt-push-actions button{width:100%}}
+
+.tt-push-clip{display:block;width:100%;max-width:246px;height:auto;aspect-ratio:9/16;margin:10px auto;border-radius:12px;background:#101611}.tt-push-clip[hidden]{display:none!important}
