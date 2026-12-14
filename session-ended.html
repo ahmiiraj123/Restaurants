@@ -22,23 +22,28 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 4px #dbe9d
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 </style></head><body><main class="wrap"><div class="brand">table <span>&</span> thyme</div><section class="card"><div class="eyebrow">Thank you for visiting</div><h1 id="sessionHeading" style="font:34px/1.1 Georgia;margin:10px 0">Checking your table session…</h1><p id="endedMessage" aria-live="polite"></p><div id="pageError" class="notice error hidden" role="alert"></div><div id="tableChip" class="table-chip hidden"></div><p id="orderLabel" class="muted"></p><div id="receiptActions" class="hidden"><p id="paymentLabel"></p><button id="receiptOpen" type="button">Download receipt</button> <button id="receiptScan" type="button">Scan QR code to download your receipt</button><div id="receiptCode" style="margin:16px auto;width:max-content"></div></div><p id="feedbackInvite" class="muted hidden">We’d appreciate a moment of your time to rate the food and service.</p></section><section class="card hidden" id="feedbackCard"><h2 style="font:26px Georgia;margin:0 0 6px">Rate your experience</h2><p class="muted">Your feedback helps us improve.</p><div id="reviewError" class="notice error hidden" role="alert"></div><form id="reviewForm"><label class="field">Email address<input id="reviewEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label><label class="field">Food rating<select id="foodRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label class="field">Service rating<select id="serviceRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label class="field">Comments (optional)<textarea id="reviewComments" maxlength="1000" placeholder="Anything you'd like us to know?"></textarea></label><button id="sendReview" type="submit">Submit feedback</button><p id="reviewMsg" class="muted" role="status"></p></form></section></main>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="customer-session-memory.js?v=20261214-resume"></script><script>
 const db=window.supabase.createClient("https://khmooxevdkoaayfvbaki.supabase.co","sb_publishable_tXh1744T0g-X0JM8Dh5hIQ_8Vh5aocZ");
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),token=params.get("table"),sessionId=params.get("session");
 let orderId=params.get("order"),orderLoaded=false;
 function showLinkError(message){$("sessionHeading").textContent="We couldn't open this link";$("endedMessage").textContent="";$("pageError").textContent=message;$("pageError").classList.remove("hidden")}
-function showEnded(){ $("sessionHeading").textContent="Your table session has ended";$("endedMessage").textContent="Thank you for visiting Table & Thyme." }
+function showEnded(){
+ if(sessionId&&!$("startNewSession")){
+  const a=document.createElement("a");a.id="startNewSession";a.className="button";a.textContent="Start a new order";
+  a.href="./?table="+encodeURIComponent(token);$("endedMessage").after(a);
+ }
+ $("sessionHeading").textContent="Your table session has ended";$("endedMessage").textContent="Thank you for visiting Table & Thyme." }
 async function showTableName(){
  try{const {data,error}=await db.rpc("get_qr_table",{p_qr_token:token});if(!error&&data?.[0]?.table_name){$("tableChip").textContent=data[0].table_name;$("tableChip").classList.remove("hidden")}}catch{}
 }
 async function init(){
  if(!token)return showLinkError("We could not identify this table. Please ask a member of staff for help.");
  try{
-  if(!orderId){
-   if(!sessionId)return showLinkError("This table session link is incomplete. Please use the original link or ask a member of staff.");
+  if(!sessionId&&!orderId)return showLinkError("This table session link is incomplete. Please use the original link or ask a member of staff.");
+  if(sessionId){
    const {data,error}=await db.rpc("get_ended_table_session",{p_qr_token:token,p_session_id:sessionId});
    if(error||!data?.[0])return showLinkError("We couldn't verify this ended table session. Please check the link and try again.");
-   orderId=data[0].order_id||null;
+   TTSessionMemory.forgetTable(token,sessionId);orderId=data[0].order_id||orderId||null;if(orderId)TTSessionMemory.forgetOrder(orderId);
    if(!orderId){showEnded();if(data[0].table_name){$("tableChip").textContent=data[0].table_name;$("tableChip").classList.remove("hidden")}return}
   }
   const {data,error}=await db.rpc("get_qr_order_status",{p_order_id:orderId,p_qr_token:token});
