@@ -1,68 +1,155 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f4ec"><title>Your table session — Table &amp; Thyme</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbf6ee"><title>Your table session — Table &amp; Thyme</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f4ec;color:#20372b;font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:18px}.wrap{max-width:640px;margin:0 auto}.brand{font:30px Georgia,serif;margin:8px 0 20px}.brand span{color:#c49a52}.card{background:#fffdf8;border:1px solid #e5e2d7;border-radius:20px;padding:24px;margin:14px 0;box-shadow:0 8px 26px #20372b0b}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#315d45;font-weight:700}.muted{color:#788176;font-size:13px}.table-chip{display:inline-block;background:#e8eddf;border-radius:30px;padding:7px 12px;color:#315d45;font-weight:700;margin:8px 0}.field{display:block;margin:14px 0}.field input,.field select,.field textarea{display:block;width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;background:white;font:inherit;margin-top:6px}.field textarea{min-height:100px;resize:vertical}button{border:0;border-radius:11px;padding:12px 16px;background:#315d45;color:#fff;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.notice{background:#e8eddf;border-radius:12px;padding:13px;margin:14px 0}.error{background:#fbe5de;color:#8c321c}.hidden{display:none!important}
+:root{color-scheme:light;--ink:#302123;--plum:#4a2331;--deep:#351923;--copper:#925138;--light:#efc8b0;--ivory:#fbf6ee;--paper:#fffdf9;--line:#e8d9d0;--muted:#6d5556;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -4%,#f2e2d9,transparent 430px),var(--ivory);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:0 15px max(24px,env(safe-area-inset-bottom))}
+[hidden],.hidden{display:none!important}.wrap{width:min(100%,690px);margin-inline:auto;padding-bottom:24px}
+.end-top{display:flex;align-items:center;gap:11px;padding:17px 0 14px;margin-bottom:13px;border-bottom:1px solid var(--line)}
+.end-brand{color:var(--deep);font:700 25px/1.1 var(--serif);letter-spacing:-.035em;overflow-wrap:anywhere}
+.end-brand span{color:var(--copper)}.end-mark{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;color:#fff1e6;background:var(--plum)}
+.end-mark svg{width:23px;height:23px}.section{min-width:0;margin:0 0 15px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 12px 30px #4227360b}
+.eyebrow{margin:0 0 6px;font-size:10px;font-weight:780;line-height:1.35;letter-spacing:.16em;text-transform:uppercase;color:var(--copper)}
+h1,h2{margin:0;color:var(--deep);font-family:var(--serif);font-weight:650;letter-spacing:-.035em;line-height:1.12;overflow-wrap:anywhere}h1{font-size:clamp(29px,7vw,47px)}h2{font-size:clamp(24px,5vw,32px)}
+.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 95% 7%,#6d3b4b,transparent 62%),var(--deep);border-color:#644451;color:#fff9ef}
+.hero h1{max-width:20ch;color:inherit}.hero .eyebrow{color:#f1c9b2}.hero #endedMessage{margin:8px 0 0;font-size:15px;color:#f6e5db}
+.hero #endedMessage:empty{display:none}.hero #newVisitHint{margin:9px 0 0;color:#eed8cf;font-size:13px}
+.hero-status{display:grid;place-items:center;width:41px;height:41px;margin-bottom:12px;border-radius:13px;border:1px solid #ebc8ba62;color:#ffdfcb;background:#edbdad19}.hero-status svg{width:22px;height:22px}
+.hero-status svg:not(.status-loading){display:none}.hero[data-state="done"] .hero-status .status-loading,.hero[data-state="error"] .hero-status .status-loading{display:none}.hero[data-state="done"] .hero-status .status-done,.hero[data-state="error"] .hero-status .status-error{display:block}
+.notice{padding:10px 12px;margin:11px 0 0;border:1px solid #e8c4b9;border-radius:12px;background:#faeae3;color:#733329;overflow-wrap:anywhere}
+.visit-summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:11px 0 0}.visit-summary:has(#tableChip.hidden):has(#orderLabel:empty){display:none}
+.table-chip,#orderLabel:not(:empty){display:inline-flex;align-items:center;min-height:30px;margin:0;padding:4px 9px;border-radius:30px;border:1px solid #ebc8ba65;color:#fff2e6;background:#edbdad19;font-size:12px}
+button,.home-button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:9px 14px;border:1px solid var(--plum);border-radius:11px;background:var(--plum);color:#fff8ef;font:700 14px/1.25 system-ui,sans-serif;text-decoration:none;cursor:pointer;text-align:center}
+button:disabled{opacity:.56;cursor:not-allowed}.home-button{margin-top:15px;background:var(--light);border-color:var(--light);color:var(--deep)}.home-button:hover{background:#f7d9c9}.home-button svg{width:17px;height:17px;flex:none}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid var(--copper);outline-offset:3px}.hero :focus-visible{outline-color:#ffdfca}
+.receipt-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:11px}.payment-chip{margin:0;padding:6px 9px;border-radius:999px;background:#f4e8e1;border:1px solid var(--line);color:var(--plum);font-size:12px;font-weight:700}
+.muted{color:var(--muted);font-size:13px}.receipt-buttons{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.receipt-buttons .secondary{background:#f8eee8;border-color:var(--line);color:var(--plum)}
+#receiptCode:not(:empty){display:grid;place-items:center;width:min(100%,220px);margin:13px auto 0;padding:9px;background:white;border:1px solid var(--line);border-radius:12px}
+#receiptCode img,#receiptCode canvas{max-width:100%;height:auto!important}#receiptQrStatus:empty{display:none}
+#feedbackInvite{margin:7px 0 12px}.field{display:block;margin:11px 0;color:var(--ink);font-size:14px;font-weight:650}
+.field :is(input,select,textarea){display:block;width:100%;min-height:44px;margin-top:5px;padding:8px 11px;color:var(--ink);background:#fffdfa;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:400}
+.field textarea{min-height:90px;resize:vertical}.ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ratings .field{min-width:0;margin:0}
+#reviewMsg:empty{display:none}#reviewMsg{margin:9px 0 0;font-size:14px;color:var(--muted)}
+@media(max-width:480px){.section{border-radius:16px;margin-bottom:11px}.end-top{padding-block:12px;margin-bottom:10px}.end-brand{font-size:22px}.hero-status{width:36px;height:36px;margin-bottom:10px}.home-button{width:100%}.receipt-buttons button{flex:1 1 145px}.receipt-head{gap:8px}}
+</style><link id="ttBrandFavicon" rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=20261214-plum-leaf"><script defer src="branding.js?v=20261214-plum-leaf"></script><link rel="stylesheet" href="customer-mobile-input.css?v=20261214"></head><body class="tt-session-ended">
+<main class="wrap">
+ <header class="end-top" aria-label="Restaurant branding">
+  <span class="end-mark" data-tt-brand-logo aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 4c-6 0-11 2.5-11 8a4 4 0 0 0 4 4c5.5 0 8-6 7-12ZM5 20c1-5 3.5-8 9-11M6.2 15.8c-4.2.2-4.2-4.2-4.2-4.2 2.5 0 4 .7 5.3 2.2"/></svg></span>
+  <div class="end-brand" data-tt-brand-name>Table <span>&amp;</span> Thyme</div>
+ </header>
+ <section class="section hero" id="sessionState" data-state="loading" aria-labelledby="sessionHeading">
+  <div class="hero-status" aria-hidden="true">
+   <svg class="status-loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+   <svg class="status-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
+   <svg class="status-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>
+  </div>
+  <p class="eyebrow" id="sessionStateLabel">Table visit</p><h1 id="sessionHeading" aria-live="polite">Checking your table session…</h1>
+  <p id="endedMessage" aria-live="polite"></p><div id="pageError" class="notice hidden" role="alert"></div>
+  <div class="visit-summary"><span id="tableChip" class="table-chip hidden"></span><p id="orderLabel"></p></div>
+  <a id="returnHome" class="home-button" href="./?mode=home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3zM9 21v-7h6v7"/></svg>Return to home</a>
+  <p id="newVisitHint" class="hidden">Ordering at a table again? Scan its QR code for a new visit.</p>
+ </section>
+ <section class="section hidden" id="receiptActions" aria-labelledby="endedReceiptTitle">
+  <div class="receipt-head"><div><p class="eyebrow">Order details</p><h2 id="endedReceiptTitle">Your receipt</h2></div><p class="payment-chip" id="paymentLabel"></p></div>
+  <div class="receipt-buttons"><button id="receiptOpen" type="button">Download receipt</button><button id="receiptScan" class="secondary" type="button">Show receipt QR code</button></div>
+  <p id="receiptQrStatus" class="muted" role="status"></p><div id="receiptCode" aria-label="Receipt QR code"></div>
+ </section>
+ <section class="section hidden" id="feedbackCard" aria-labelledby="endedFeedbackTitle">
+  <p class="eyebrow">Feedback</p><h2 id="endedFeedbackTitle">Rate your experience</h2><p id="feedbackInvite" class="muted hidden">Tell us how we did on food and service.</p>
+  <div id="reviewError" class="notice hidden" role="alert"></div>
+  <form id="reviewForm"><label class="field">Email address<input id="reviewEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+   <div class="ratings"><label class="field">Food rating<select id="foodRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
+   <label class="field">Service rating<select id="serviceRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label></div>
+   <label class="field">Comments (optional)<textarea id="reviewComments" maxlength="1000" placeholder="Anything you’d like us to know?"></textarea></label><button id="sendReview" type="submit">Submit feedback</button><p id="reviewMsg" role="status"></p>
+  </form>
+ </section>
+</main>
 
-/* Premium feedback and session-ended refresh */
-:root{--ink:#172b22;--green:#244c38;--gold:#c7a56a;--cream:#f5f2e9;--paper:#fffefa;--muted:#788277}
-html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 50% -10%,#fffefa 0,#f5f2e9 58%,#f0eee5 100%);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;padding:clamp(12px,3vw,28px)}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:radial-gradient(#6d765f .45px,transparent .45px);background-size:7px 7px;z-index:-1}.wrap{max-width:700px}.brand{font:600 29px/1 Georgia,serif;text-transform:uppercase;letter-spacing:-1px;margin:10px 0 25px;padding:10px 4px 20px;border-bottom:1px solid #dcdfd2}.brand span{color:#b38b4e}.card{background:#fffefa;border:1px solid #e4e3d9;border-radius:24px;padding:clamp(20px,4vw,34px);margin:15px 0;box-shadow:0 14px 42px #20372b0b;animation:feedbackIn .5s both}.card:nth-of-type(2){animation-delay:.08s}.eyebrow{font-size:10px;letter-spacing:2.4px;color:#31543d}.card h1,.card h2{letter-spacing:-1px}.table-chip{background:#edf0e7;border:1px solid #dce2d4;color:#31543d;font-weight:750}.field{font-size:13px;font-weight:650;color:#46584a}.field input,.field select,.field textarea{border:1px solid #dedfd5;border-radius:12px;padding:13px;background:#fffefa;transition:border-color .2s,box-shadow .2s}.field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:#819d7d;box-shadow:0 0 0 4px #a6b99b33}button{background:#244c38;border-radius:12px;padding:13px 18px;font-weight:750;transition:transform .2s,box-shadow .2s}button:hover{transform:translateY(-2px);box-shadow:0 8px 18px #20372b18}.notice{background:#edf0e7;border:1px solid #dce2d4;border-radius:14px}.error{background:#fbebe4;border-color:#f0d3c6;color:#8b3c28}.hidden{display:none!important}@keyframes feedbackIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-
-
-/* FULL UI REFRESH — session completion and feedback */
-:root{--ink:#172b22;--green:#214b38;--gold:#d4ad69;--cream:#f5f3ed;--paper:#fffefa;--muted:#69786e;--line:#e1e5dc}
-body{background:radial-gradient(ellipse at 50% 0%,#e3ecdd 0,transparent 40%),var(--cream);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:clamp(16px,4vw,36px)}
-.wrap{max-width:680px;margin:0 auto;background:#fffefa;border:1px solid #e2e6dd;border-radius:28px;padding:clamp(22px,5vw,42px);box-shadow:0 22px 65px #173b2910;animation:softEnter .55s both}
-h1,h2{letter-spacing:-1px;color:#193b2b}button{border-radius:12px!important;font-weight:650!important;transition:transform .18s,box-shadow .18s}
-button:hover{transform:translateY(-2px);box-shadow:0 8px 18px #173b2915}
-input,select,textarea{border:1px solid #dfe4da!important;border-radius:12px!important;padding:12px!important;background:#fff!important}
-input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 4px #dbe9db!important;border-color:#6c9276!important}
-@keyframes softEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){.wrap{border-radius:20px;padding:21px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
-</style><link id="ttBrandFavicon" rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=20261214-plum-leaf"><script defer src="branding.js?v=20261214-plum-leaf"></script></head><body><main class="wrap"><div class="brand" data-tt-brand-name>table <span>&</span> thyme</div><section class="card"><div class="eyebrow">Thank you for visiting</div><h1 id="sessionHeading" style="font:34px/1.1 Georgia;margin:10px 0">Checking your table session…</h1><p id="endedMessage" aria-live="polite"></p><div id="pageError" class="notice error hidden" role="alert"></div><div id="tableChip" class="table-chip hidden"></div><p id="orderLabel" class="muted"></p><div id="receiptActions" class="hidden"><p id="paymentLabel"></p><button id="receiptOpen" type="button">Download receipt</button> <button id="receiptScan" type="button">Scan QR code to download your receipt</button><div id="receiptCode" style="margin:16px auto;width:max-content"></div></div><p id="feedbackInvite" class="muted hidden">We’d appreciate a moment of your time to rate the food and service.</p></section><section class="card hidden" id="feedbackCard"><h2 style="font:26px Georgia;margin:0 0 6px">Rate your experience</h2><p class="muted">Your feedback helps us improve.</p><div id="reviewError" class="notice error hidden" role="alert"></div><form id="reviewForm"><label class="field">Email address<input id="reviewEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label><label class="field">Food rating<select id="foodRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label class="field">Service rating<select id="serviceRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label class="field">Comments (optional)<textarea id="reviewComments" maxlength="1000" placeholder="Anything you'd like us to know?"></textarea></label><button id="sendReview" type="submit">Submit feedback</button><p id="reviewMsg" class="muted" role="status"></p></form></section></main>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="customer-session-memory.js?v=20261214-resume"></script><script>
+<script src="customer-session-memory.js?v=20261214-resume"></script><script>
 const db=window.supabase.createClient("https://khmooxevdkoaayfvbaki.supabase.co","sb_publishable_tXh1744T0g-X0JM8Dh5hIQ_8Vh5aocZ");
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),token=params.get("table"),sessionId=params.get("session");
-let orderId=params.get("order"),orderLoaded=false;
-function showLinkError(message){$("sessionHeading").textContent="We couldn't open this link";$("endedMessage").textContent="";$("pageError").textContent=message;$("pageError").classList.remove("hidden")}
-function showEnded(){
- if(sessionId&&!$("startNewSession")){
-  const a=document.createElement("a");a.id="startNewSession";a.className="button";a.textContent="Start a new order";
-  a.href="./?table="+encodeURIComponent(token);$("endedMessage").after(a);
+let orderId=params.get("order"),orderLoaded=false,qrLoading=null;
+function showLinkError(message){
+ orderLoaded=false;$("sessionState").dataset.state="error";$("sessionStateLabel").textContent="Link unavailable";
+ $("sessionHeading").textContent="We couldn't open this link";delete $("endedMessage").dataset.ttBrandThanks;$("endedMessage").textContent="";
+ $("pageError").textContent=message;$("pageError").classList.remove("hidden");
+ for(const id of ["newVisitHint","receiptActions","feedbackCard","tableChip"])$(id).classList.add("hidden");
+ $("orderLabel").textContent="";
+}
+function showEnded(cancelled=false){
+ $("sessionState").dataset.state="done";$("sessionStateLabel").textContent="Visit complete";
+ $("sessionHeading").textContent="Your table session has ended";
+ if(cancelled){
+  delete $("endedMessage").dataset.ttBrandThanks;
+  $("endedMessage").textContent="Your order was cancelled, and the restaurant has ended this table session. The table is ready for the next guests.";
+ }else{
+  $("endedMessage").dataset.ttBrandThanks="1";
+  $("endedMessage").textContent="Thank you for visiting "+(window.TTBrand?.get().name||"Table & Thyme")+".";
  }
- $("sessionHeading").textContent="Your table session has ended";$("endedMessage").dataset.ttBrandThanks="1";$("endedMessage").textContent="Thank you for visiting "+(window.TTBrand?.get().name||"Table & Thyme")+"." }
+ $("newVisitHint").classList.remove("hidden");
+}
+function setTableName(name){if(!name)return;$("tableChip").textContent=name;$("tableChip").classList.remove("hidden")}
 async function showTableName(){
- try{const {data,error}=await db.rpc("get_qr_table",{p_qr_token:token});if(!error&&data?.[0]?.table_name){$("tableChip").textContent=data[0].table_name;$("tableChip").classList.remove("hidden")}}catch{}
+ try{const {data,error}=await db.rpc("get_qr_table",{p_qr_token:token});if(!error)setTableName(data?.[0]?.table_name)}catch{}
+}
+function loadReceiptQr(){
+ if(typeof window.QRCode==="function")return Promise.resolve(window.QRCode);
+ if(!qrLoading)qrLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";script.async=true;
+  const timeout=setTimeout(()=>{script.remove();reject(Error("QR code took too long to load"))},8000);
+  script.onload=()=>{clearTimeout(timeout);typeof window.QRCode==="function"?resolve(window.QRCode):reject(Error("QR code script not available"))};
+  script.onerror=()=>{clearTimeout(timeout);script.remove();reject(Error("Could not load QR code"))};
+  document.head.append(script);
+ }).catch(e=>{qrLoading=null;throw e});
+ return qrLoading;
 }
 async function init(){
  if(!token)return showLinkError("We could not identify this table. Please ask a member of staff for help.");
  try{
   if(!sessionId&&!orderId)return showLinkError("This table session link is incomplete. Please use the original link or ask a member of staff.");
+  let verifiedTableName="";
   if(sessionId){
    const {data,error}=await db.rpc("get_ended_table_session",{p_qr_token:token,p_session_id:sessionId});
    if(error||!data?.[0])return showLinkError("We couldn't verify this ended table session. Please check the link and try again.");
-   TTSessionMemory.forgetTable(token,sessionId);orderId=data[0].order_id||orderId||null;if(orderId)TTSessionMemory.forgetOrder(orderId);
-   if(!orderId){showEnded();if(data[0].table_name){$("tableChip").textContent=data[0].table_name;$("tableChip").classList.remove("hidden")}return}
+   window.TTSessionMemory?.forgetTable(token,sessionId);
+   orderId=data[0].order_id||null;verifiedTableName=data[0].table_name||"";
+   if(orderId)window.TTSessionMemory?.forgetOrder(orderId);
+   if(!orderId){showEnded();setTableName(verifiedTableName);return}
   }
   const {data,error}=await db.rpc("get_qr_order_status",{p_order_id:orderId,p_qr_token:token});
   if(error||!data?.[0])return showLinkError("We couldn't load this order. Please check the link and try again.");
-  const o=data[0];orderLoaded=true;showEnded();void showTableName();
+  const o=data[0];orderLoaded=true;showEnded(o.status==="cancelled");if(verifiedTableName)setTableName(verifiedTableName);else void showTableName();
+  if(!sessionId&&window.TTSessionMemory?.closedOrder(o))window.TTSessionMemory.forgetOrder(orderId);
   $("orderLabel").textContent="Order #"+o.order_number+" · "+String(o.status||"").replaceAll("_"," ");
   $("feedbackInvite").classList.remove("hidden");$("feedbackCard").classList.remove("hidden");
-  if(o.status==="cancelled")$("endedMessage").textContent="Your order was cancelled, and the restaurant has ended this table session. The table is ready for the next guests.";
   const receipt=new URL("order-status.html",location.href);receipt.searchParams.set("order",orderId);receipt.searchParams.set("table",token);receipt.searchParams.set("receipt","1");
   $("paymentLabel").textContent="Payment: unknown";$("receiptActions").classList.remove("hidden");
   $("receiptOpen").onclick=()=>location.href=receipt.href;
-  $("receiptScan").onclick=()=>{const q=$("receiptCode");q.replaceChildren();new QRCode(q,{text:receipt.href,width:200,height:200})};
+  $("receiptScan").onclick=async()=>{
+   const button=$("receiptScan"),status=$("receiptQrStatus");button.disabled=true;status.textContent="Preparing receipt QR code…";
+   try{
+    const Qr=await loadReceiptQr(),q=$("receiptCode");q.replaceChildren();new Qr(q,{text:receipt.href,width:200,height:200});
+    status.textContent="Scan this code on another device to open the receipt.";
+   }catch{status.textContent="Could not show the receipt QR code. Try again or use Download receipt."}
+   finally{button.disabled=false}
+  };
   try{const {data:payment}=await db.rpc("get_order_payment_status",{p_order_id:orderId,p_qr_token:token});$("paymentLabel").textContent="Payment: "+(payment||"unknown")}catch{}
  }catch{showLinkError("Please check the link and try again, or ask a member of staff.")}
 }
-$("reviewForm").onsubmit=async e=>{e.preventDefault();if(!orderLoaded||!orderId)return;$("sendReview").disabled=true;$("reviewMsg").textContent="Submitting feedback…";$("reviewError").classList.add("hidden");
- const {error}=await db.rpc("submit_customer_review",{p_order_id:orderId,p_qr_token:token,p_email:$("reviewEmail").value,p_food_rating:Number($("foodRating").value),p_service_rating:Number($("serviceRating").value),p_comments:$("reviewComments").value||null});
- if(error){$("reviewError").textContent=error.message||"Could not submit feedback.";$("reviewError").classList.remove("hidden");$("sendReview").disabled=false;$("reviewMsg").textContent="";return}
- $("reviewMsg").textContent="Thank you. Your feedback has been received.";$("reviewForm").querySelectorAll("input,select,textarea,button").forEach(x=>x.disabled=true);
+$("reviewForm").onsubmit=async e=>{
+ e.preventDefault();if(!orderLoaded||!orderId||$("sendReview").disabled)return;
+ $("sendReview").disabled=true;$("reviewMsg").textContent="Submitting feedback…";$("reviewError").classList.add("hidden");
+ try{
+  const {error}=await db.rpc("submit_customer_review",{p_order_id:orderId,p_qr_token:token,p_email:$("reviewEmail").value,p_food_rating:Number($("foodRating").value),p_service_rating:Number($("serviceRating").value),p_comments:$("reviewComments").value||null});
+  if(error)throw error;
+  $("reviewMsg").textContent="Feedback saved. Returning to home…";
+  $("reviewForm").querySelectorAll("input,select,textarea,button").forEach(x=>x.disabled=true);
+  location.replace("./?mode=home");
+ }catch(error){
+  $("reviewError").textContent=error?.message||"Could not submit feedback.";$("reviewError").classList.remove("hidden");$("sendReview").disabled=false;$("reviewMsg").textContent="";
+ }
 };
 init();
 </script></body></html>
