@@ -142,8 +142,15 @@ jobs:
           grep -Fq "Page not found." /tmp/custom-404.html
           grep -Fq 'href="/Restaurants/"' /tmp/custom-404.html
           echo "Custom 404 verified with HTTP $missing_status"
-          for page in /tmp/deployed-index.html /tmp/order-status.html /tmp/management.html; do
+          grep -Fq 'data-tt-table-navigation="locked"' /tmp/deployed-index.html
+          grep -Fq 'customer-table-scanner.js' /tmp/deployed-index.html
+          grep -Fq 'id="orderPushPrompt"' /tmp/order-status.html
+          grep -Fq 'id="tt-page-progress"' /tmp/deployed-index.html
+          grep -Fq 'id="tt-page-progress"' /tmp/order-status.html
+          for page in /tmp/order-status.html /tmp/management.html; do
             grep -Fq 'const ttLoadQr=()=>ttLoadFeature' "$page"
+          done
+          for page in /tmp/deployed-index.html /tmp/order-status.html /tmp/management.html; do
             if grep -Eiq '<script[^>]+src="[^"]*(qrcode|jspdf)' "$page"; then
               echo "QR or PDF code still blocks initial page load: $page" >&2
               exit 1

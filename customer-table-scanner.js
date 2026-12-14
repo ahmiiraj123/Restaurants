@@ -95,7 +95,14 @@ function initialise(){
  const cameraSupported=()=>window.isSecureContext&&typeof navigator.mediaDevices?.getUserMedia==="function";
  function message(text,error=false){status.textContent=text;status.dataset.error=String(error)}
  function clearStream(stream){for(const track of stream?.getTracks()||[])track.stop()}
+ let scanProgressEnd=null;
+ function scanProgress(label){
+  const finish=window.TTLoading?.begin?.(label);
+  scanProgressEnd=finish||null;
+  return ()=>{finish?.();if(scanProgressEnd===finish)scanProgressEnd=null};
+ }
  function clearWork(){
+  scanProgressEnd?.();scanProgressEnd=null;
   generation++;mode="";
   clearTimeout(timer);timer=0;const stream=active;active=null;clearStream(stream);
   video.pause();video.srcObject=null;video.hidden=true;viewport.hidden=true;
@@ -155,7 +162,7 @@ function initialise(){
   clearWork();const g=generation;mode="camera";
   camera.disabled=true;stop.hidden=false;
   message("Allow camera access to scan the QR on your table.");
-  let requested;
+  let requested;const finishProgress=scanProgress("Opening your camera…");
   try{
    // Call immediately within the user's tap; don't wait for the decoder or navigation.
    requested=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
@@ -175,12 +182,12 @@ function initialise(){
   }catch(error){
    if(g!==generation)return;
    clearWork();message(cameraError(error),true);
-  }
+  }finally{finishProgress()}
  }
  async function scanPhoto(imageFile){
   if(!imageFile||!dialog.open||launch.hidden||navigating)return;
   clearWork();const g=generation;mode="photo";photo.disabled=true;
-  let sourceURL="";
+  let sourceURL="";const finishProgress=scanProgress("Reading your QR photo…");
   try{
    if(imageFile.size>15*1024*1024){message("That photo is too large. Choose a cropped photo or screenshot under 15 MB.",true);return;}
    if(imageFile.type&&!/^image\/(png|jpe?g|webp|avif|bmp|gif|heic|heif|x-ms-bmp)$/i.test(imageFile.type)){message("Choose a JPG, PNG, WebP photo or screenshot.",true);return;}
@@ -222,6 +229,7 @@ function initialise(){
   }catch{
    if(g===generation)message("Could not read that photo. Try a JPG, PNG or screenshot, or paste your table link.",true);
   }finally{
+   finishProgress();
    if(sourceURL)URL.revokeObjectURL(sourceURL);
    if(g===generation){mode="";photo.disabled=false;imageCanvas.width=imageCanvas.height=0}
   }
