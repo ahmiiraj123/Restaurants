@@ -8,9 +8,12 @@ function trackingLink(raw){
   if(u.origin!==scope.origin||u.username||u.password)return scope.href;
   if(u.pathname===order.pathname&&/^[0-9a-f-]{36}$/i.test(u.searchParams.get("order")||""))return u.href;
   if(u.pathname===settings.pathname&&u.hash==="#notifications")return u.href;
+  if(["waiter.html","management.html"].some(page=>u.pathname===new URL(page,scope).pathname)&&!u.search)return u.href;
  }catch{}
  return scope.href;
 }
+self.addEventListener("install",()=>self.skipWaiting());
+self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
 self.addEventListener("push",event=>{
  let message;try{message=event.data?.json()}catch{}
  if(!message||typeof message.body!=="string")return;
