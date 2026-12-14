@@ -46,9 +46,9 @@ function mount(db,getContext){
  const supported="Notification" in window&&"serviceWorker" in navigator&&"PushManager" in window;
  const iosInstall=isIos()&&!standalone(),justPlaced=consumeOrderPlaced(id);
  const dialog=document.getElementById("orderPushPrompt"),promptButton=document.getElementById("orderPushPromptEnable"),promptCopy=document.getElementById("orderPushPromptCopy"),promptMessage=document.getElementById("orderPushPromptMessage");
- const heading=document.getElementById("orderPushPromptHeading"), intro=document.getElementById("orderPushPromptIntro"), close=dialog?.querySelector('form[method="dialog"] button');
+ const clip=document.getElementById("orderPushInstallClip"), heading=document.getElementById("orderPushPromptHeading"), intro=document.getElementById("orderPushPromptIntro"), close=dialog?.querySelector('form[method="dialog"] button');
  let enabled=supported&&Notification.permission==="granted"&&read(storageKey)==="1",busy=false,showingGuide=false;
- dialog?.addEventListener("close",()=>{showingGuide=false;sync()});
+ dialog?.addEventListener("close",()=>{if(clip)clip.pause();showingGuide=false;sync()});
  const say=t=>{message.textContent=t;if(promptMessage&&dialog?.open&&!(iosInstall&&!busy))promptMessage.textContent=t;};
  function sync(){
   button.textContent=busy?"Working…":enabled?"Turn off notifications":"Enable notifications";
@@ -63,9 +63,17 @@ function mount(db,getContext){
   if(heading)heading.textContent=guide?"Add Table & Thyme to Home Screen":"Get order updates";
   if(intro)intro.textContent=guide?installHelp:"Get live updates about your order, even when this page is closed.";
   if(close)close.textContent=guide?"Done":"Not now";
-  if(promptMessage)promptMessage.textContent=guide?"Tap Add, then open the new Table & Thyme icon. If you see Open as Web App, leave it on.":"";
+  if(promptMessage)promptMessage.textContent=guide?"Tap Add, then open the Table & Thyme icon.":"";
+  if(clip){
+   clip.hidden=!guide;
+   if(guide){
+    if(!clip.getAttribute("src"))clip.src="./iphone-table-thyme-guide-v1.mp4";
+    clip.currentTime=0;
+   }else clip.pause();
+  }
   sync();
   if(!dialog.open)dialog.showModal();
+  if(guide&&clip)void clip.play().catch(()=>{});
  }
  async function copyTrackingLink(){
   const url=trackLink(getContext()).href;
