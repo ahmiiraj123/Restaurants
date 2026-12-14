@@ -2,8 +2,8 @@
 (() => {
  const api=window.TTLoading,rail=document.getElementById('tt-page-progress'),status=document.getElementById('tt-loading-status');
  if(!api||!rail||!status)return;
- const delay=165,hold=260;
- let showTimer,hideTimer,visibleAt=null,spoken='';
+ const delay=0,hold=550;
+ let showTimer,hideTimer,visibleAt=rail.dataset.state==="initial"?performance.now():null,spoken='';
  function current(){
   if(api.quietCount||document.hidden||!api.jobs.size)return null;
   const jobs=Array.from(api.jobs.values());
@@ -38,6 +38,9 @@
   if(remaining<=0)hide();else hideTimer=setTimeout(hide,remaining);
  }
  api.change=update;
+ if(visibleAt!==null)rail.dataset.state="active";
+ document.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||e.defaultPrevented||a.target==="_blank"||a.hasAttribute("download")||e.metaKey||e.ctrlKey)return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&(u.pathname!==location.pathname||u.search!==location.search)){const end=api.begin("Opening page…");setTimeout(end,3000)} });
+ window.addEventListener("pagehide",()=>{rail.dataset.state="active"});
  document.addEventListener('visibilitychange',update);
  window.addEventListener('pageshow',update);
  update();
