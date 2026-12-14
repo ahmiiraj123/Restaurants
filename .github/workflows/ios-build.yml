@@ -1,0 +1,53 @@
+name: Build iPhone apps
+on:
+  push:
+    branches: [ios-native]
+    paths: ['ios/**', '.github/workflows/ios-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate app icons and Xcode project
+        run: |
+          mkdir -p ios/Assets.xcassets/AppIcon.appiconset
+          sips -z 1024 1024 customer-app-512.png --out ios/Assets.xcassets/AppIcon.appiconset/icon.png
+          printf '%s' '{"info":{"author":"xcode","version":1}}' > ios/Assets.xcassets/Contents.json
+          printf '%s' '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > ios/Assets.xcassets/AppIcon.appiconset/Contents.json
+          cd ios
+          xcodegen generate
+      - name: Compile customer and staff apps
+        run: |
+          set -o pipefail
+          for scheme in RestaurantCustomer RestaurantStaff; do
+            xcodebuild -project ios/Restaurant.xcodeproj -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "ios/build/$scheme" CODE_SIGNING_ALLOWED=NO build
+          done
+      - name: Package simulator apps
+        run: |
+          mkdir -p artifacts
+          for scheme in RestaurantCustomer RestaurantStaff; do
+            ditto -c -k --keepParent "ios/build/$scheme/Build/Products/Release-iphonesimulator/$scheme.app" "artifacts/$scheme-simulator.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restaurant-iphone-simulator-apps
+          path: artifacts/*.zip
+      - name: Package Xcode source
+        run: |
+          ditto -c -k --keepParent ios/Sources artifacts/SwiftSources.zip
+          ditto -c -k --keepParent ios/Restaurant.xcodeproj artifacts/XcodeProject.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restaurant-xcode-source
+          path: |
+            ios/Sources
+            ios/Assets.xcassets
+            ios/*.plist
+            ios/project.yml
+            ios/Restaurant.xcodeproj
