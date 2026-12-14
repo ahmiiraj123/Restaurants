@@ -7,6 +7,7 @@ import CoreImage
 import PDFKit
 import AudioToolbox
 import PhotosUI
+import UserNotifications
 
 typealias JSON = [String: Any]
 struct Row: Identifiable {
@@ -31,14 +32,14 @@ func nullable(_ s: String) -> Any { s.isEmpty ? NSNull() as Any : s as Any }
 @MainActor final class API {
     var token: String?
     private let base = "https://khmooxevdkoaayfvbaki.supabase.co"
-    private let key = "sb_publishable_tXh1744T0g-X0JM8Dh5hIQ_8Vh5aocZ"
+    static let key = "sb_publishable_tXh1744T0g-X0JM8Dh5hIQ_8Vh5aocZ"
     func request(_ path: String, method: String = "GET", query: [URLQueryItem] = [], body: JSON? = nil, prefer:String="return=representation") async throws -> Any {
         guard var components = URLComponents(string: base + path) else { throw APIError("Invalid server address.") }
         if !query.isEmpty { components.queryItems = query }
         guard let url = components.url else { throw APIError("Invalid request.") }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.httpMethod = method
-        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue(Self.key, forHTTPHeaderField: "apikey")
         if let token { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(prefer, forHTTPHeaderField: "Prefer")
@@ -61,6 +62,82 @@ func nullable(_ s: String) -> Any { s.isEmpty ? NSNull() as Any : s as Any }
         guard !rows(v).isEmpty else { throw APIError("Update not permitted or record no longer exists.") }
     }
 }
+// Realtime carries invalidation signals only. All data is re-read through the authorized REST/RPC API.
+@MainActor final class LiveConnection {
+    private var connection: URLSessionWebSocketTask?
+    private var runner: Task<Void,Never>?
+    private var heartbeat: Task<Void,Never>?
+    private var signature = ""
+    func stop() {
+        signature=""; runner?.cancel(); runner=nil; heartbeat?.cancel(); heartbeat=nil
+        connection?.cancel(with:.goingAway,reason:nil); connection=nil
+    }
+    func configure(topics:[String], token:String?=nil, tables:[String]=[], onChange:@escaping @MainActor ()->Void) {
+        let next=topics.joined(separator:"|")+"|"+(token ?? "")+"|"+tables.joined(separator:"|")
+        guard next != signature else{return}
+        stop(); guard !topics.isEmpty else{return}; signature=next
+        runner=Task { [weak self] in
+            var backoff:UInt64=1
+            while !Task.isCancelled {
+                guard let self, self.signature==next else{return}
+                var url=URLComponents(string:"wss://khmooxevdkoaayfvbaki.supabase.co/realtime/v1/websocket")!
+                url.queryItems=[.init(name:"apikey",value:API.key),.init(name:"vsn",value:"1.0.0")]
+                let ws=URLSession.shared.webSocketTask(with:url.url!)
+                self.connection=ws; ws.resume()
+                do {
+                    for (index,topic) in topics.enumerated() {
+                        let ref=String(index+1)
+                        let changes:[JSON]=tables.map{["event":"*","schema":"public","table":$0,"filter":"restaurant_id=eq."+rid]}
+                        var payload:JSON=["config":["broadcast":["ack":false,"self":false],"presence":["enabled":false],"postgres_changes":changes,"private":false] as JSON]
+                        if let token {payload["access_token"]=token}
+                        try await Self.send(ws,["topic":"realtime:"+topic,"event":"phx_join","payload":payload,"ref":ref,"join_ref":ref])
+                    }
+                    self.heartbeat=Task {
+                        while !Task.isCancelled {
+                            do {try await Task.sleep(nanoseconds:20_000_000_000);try await Self.send(ws,["topic":"phoenix","event":"heartbeat","payload":JSON(),"ref":UUID().uuidString])}
+                            catch {ws.cancel(with:.goingAway,reason:nil);return}
+                        }
+                    }
+                    while !Task.isCancelled {
+                        let message=try await ws.receive()
+                        let data:Data
+                        switch message {case .string(let value):data=Data(value.utf8);case .data(let value):data=value;@unknown default:continue}
+                        guard let json=(try? JSONSerialization.jsonObject(with:data)) as? JSON else{continue}
+                        let event=json["event"] as? String ?? ""
+                        let payload=json["payload"] as? JSON ?? [:]
+                        if ["phx_error","phx_close"].contains(event){throw APIError("Live channel disconnected.")}
+                        if event=="phx_reply", (json["topic"] as? String) != "phoenix" {
+                            guard payload["status"] as? String=="ok" else{throw APIError("Live channel unavailable.")}
+                            backoff=1;onChange()
+                        } else if ["broadcast","postgres_changes"].contains(event){onChange()}
+                    }
+                } catch { /* polling continues until the connection recovers */ }
+                ws.cancel(with:.goingAway,reason:nil)
+                guard self.signature==next,!Task.isCancelled else{return}
+                self.heartbeat?.cancel();self.heartbeat=nil;self.connection=nil
+                try? await Task.sleep(nanoseconds:backoff*1_000_000_000);backoff=min(backoff*2,15)
+            }
+        }
+    }
+    private static func send(_ socket:URLSessionWebSocketTask,_ body:JSON) async throws {
+        let data=try JSONSerialization.data(withJSONObject:body)
+        try await socket.send(.string(String(decoding:data,as:UTF8.self)))
+    }
+}
+func wasCancelled(_ error:Error)->Bool {error is CancellationError || (error as NSError).domain==NSURLErrorDomain && (error as NSError).code==NSURLErrorCancelled}
+
+@MainActor final class NativeNotifications:NSObject,UNUserNotificationCenterDelegate {
+    static let shared=NativeNotifications()
+    func enable() async -> Bool {
+        let center=UNUserNotificationCenter.current()
+        return (try? await center.requestAuthorization(options:[.alert,.badge,.sound])) ?? false
+    }
+    func send(_ title:String,_ message:String) {
+        let content=UNMutableNotificationContent();content.title=title;content.body=message;content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier:UUID().uuidString,content:content,trigger:nil),withCompletionHandler:nil)
+    }
+    nonisolated func userNotificationCenter(_ center:UNUserNotificationCenter,willPresent notification:UNNotification,withCompletionHandler completionHandler:@escaping (UNNotificationPresentationOptions)->Void) {completionHandler([.banner,.list,.sound])}
+}
 struct Saved: Codable {
     var table = "", session = "", guest = "", host = "", name = "", order = "", access = "", tableName = "", invite = "", orderType = "dine_in"
 }
@@ -80,6 +157,9 @@ enum Vault {
     }
 }
 @main final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application:UIApplication,didFinishLaunchingWithOptions launchOptions:[UIApplication.LaunchOptionsKey:Any]?=nil)->Bool {
+        UNUserNotificationCenter.current().delegate=NativeNotifications.shared;return true
+    }
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let c = UISceneConfiguration(name:"Default Configuration",sessionRole:connectingSceneSession.role)
         c.sceneClass = UIWindowScene.self; c.delegateClass = RestaurantSceneDelegate.self; return c
@@ -120,9 +200,47 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
     @Published var brandLogo = ""
     @Published var seats:[Row] = []
     private var lastSound = ""
+    private var lastTrackedOrder = ""
+    private var requestStatuses:[String:String]=[:]
+    private var requestOrder=""
+    private let live=LiveConnection()
+    private var watching=true
+    private var refreshTask:Task<Void,Never>?
+    private var queued=false
+    @Published var notificationPrompt=false
+    @Published var notificationsEnabled=UserDefaults.standard.bool(forKey:"tt.native.notifications")
+    @Published var inviteExpiry=""
+    private var lastInvite=Date.distantPast
+    func enableNotifications() async {
+        notificationsEnabled=await NativeNotifications.shared.enable()
+        UserDefaults.standard.set(notificationsEnabled,forKey:"tt.native.notifications")
+        if !notificationsEnabled {notice="Notifications are disabled. Enable them in iPhone Settings."}
+    }
+    func watch() {
+        guard watching,!ended else{live.stop();return}
+        var topics:[String]=[]
+        if tableActive {topics += ["tt-session:"+saved.session,"table-session-cart:"+saved.session]}
+        if !saved.order.isEmpty {topics.append("tt-order:"+saved.order)}
+        live.configure(topics:topics){[weak self] in Task{await self?.refresh()}}
+    }
+    func stopWatching(){watching=false;live.stop()}
+    func resumeWatching(){watching=true;watch()}
+    var tableLink:String {
+        guard tableActive else{return ""}
+        var c=URLComponents(string:"https://ahmiiraj123.github.io/Restaurants/")!
+        c.queryItems=[.init(name:"table",value:saved.table)]
+        return c.url?.absoluteString ?? ""
+    }
+    func loadInvite() async {
+        guard tableActive,!saved.host.isEmpty else{return}
+        let session=saved.session
+        if let value=(try? await api.rpc("get_table_session_by_id",args())),let row=rows(value).first,saved.session==session,!ended{
+            if !row.s("session_code").isEmpty {saved.invite=row.s("session_code");persist()}
+            inviteExpiry=row.s("expires_at")
+        }
+    }
     private let api = API()
-    private var refreshing = false
-    private var loaded = false
+        private var loaded = false
     private var lastMenu = Date.distantPast
     private var lastWifi = Date.distantPast
     var locked: Bool { !saved.session.isEmpty || !saved.order.isEmpty }
@@ -131,10 +249,12 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
     var total: Double { tableActive ? cart.reduce(0){$0 + $1.n("quantity") * $1.n("unit_price")} : menu.reduce(0){$0 + $1.n("price") * Double(local[$1.id] ?? 0)} }
     func persist() { Vault.save(saved) }
     func act(_ work: () async throws -> Void) async {
-        guard !busy, !refreshing else { return }; busy = true; error = ""; defer { busy = false }
-        do { try await work() } catch { self.error = error.localizedDescription }
+        guard !busy else { return }; busy = true; error = ""
+        await refreshTask?.value
+        defer { busy = false; watch(); if queued {queued=false;Task{await self.refresh()}} }
+        do { try await work() } catch { if !wasCancelled(error){self.error = error.localizedDescription} }
     }
-    func boot() async { guard !loaded else { return }; loaded = true; await act { try await self.loadMenu(); try await self.refreshData() } }
+    func boot() async { guard !loaded else {return};loaded=true;await refresh();watch() }
     func loadMenu() async throws {
         if let brand=(try? await api.select("restaurants","name,logo_url",[("id","eq."+rid),("limit","1")]))?.first { brandName=nonempty(brand.s("name"),fallback:"Table & Thyme");brandLogo=brand.s("logo_url") }
         async let items = api.select("menu_items","id,category_id,name,description,ingredients,allergens,price,image_url,sort_order,is_available,unavailable_reason",[("restaurant_id","eq."+rid),("order","sort_order.asc")])
@@ -188,36 +308,72 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
     }
     func refresh() async {
-        guard !busy,!refreshing,!ended else { return }; refreshing=true; defer { refreshing=false }
-        do { if Date().timeIntervalSince(lastMenu)>60 { try await loadMenu() }; try await refreshData() } catch { self.error=error.localizedDescription }
+        guard !ended else{return}
+        if busy {queued=true;return}
+        if let task=refreshTask {queued=true;await task.value;return}
+        // SwiftUI may cancel a pull-to-refresh when the content changes; do not cancel the underlying read.
+        let task=Task { [weak self] in
+            guard let self else{return}
+            repeat {
+                self.queued=false
+                do {try await self.refreshData();self.error=""} catch {if !wasCancelled(error){self.error=error.localizedDescription}}
+                if Date().timeIntervalSince(self.lastMenu)>60 {do{try await self.loadMenu()}catch{if !wasCancelled(error),self.menu.isEmpty{self.error=error.localizedDescription}}}
+                self.watch()
+            } while self.queued && !self.busy && !self.ended
+            self.refreshTask=nil
+        }
+        refreshTask=task;await task.value
     }
     func refreshData() async throws {
         if tableActive {
-            let state=rows(try await api.rpc("get_table_session_live_state",args())).first
-            if let state, state.s("session_status") != "active" || !state.s("ended_at").isEmpty {
-                ended=true; adding=false; return
+            let value=try await api.rpc("get_tt_session_watch",["p_qr_token":saved.table,"p_session_id":saved.session,"p_include_extras":true])
+            let snapshot=Row(raw:value as? JSON ?? [:])
+            let state=snapshot.object("state")
+            if state.s("session_id").isEmpty {
+                if !rows(try await api.rpc("get_ended_table_session",args())).isEmpty {ended=true;adding=false;return}
+                throw APIError("Could not verify this table session. Your table is still saved.")
             }
-            if state == nil {
-                if !rows(try await api.rpc("get_ended_table_session",args())).isEmpty { ended=true; adding=false; return }
-                throw APIError("Could not verify this table session.")
+            guard state.s("session_id")==saved.session else{throw APIError("Unexpected table response.")}
+            if state.s("session_status")=="closed" || !state.s("ended_at").isEmpty {ended=true;adding=false;return}
+            guard state.s("session_status")=="active" else{throw APIError("Could not verify this table session.")}
+            if !state.s("order_id").isEmpty,state.s("order_id") != saved.order {saved.order=state.s("order_id");persist();adding=false;cart=[];order=nil;lastWifi=Date.distantPast;wifi=nil}
+            let extras=snapshot.object("extras")
+            if saved.order.isEmpty || adding, extras.raw["cart"] is [JSON] {cart=extras.rows("cart")}
+            canSubmit = !saved.host.isEmpty || extras.object("permission").b("allow_guest_submit")
+            if extras.object("guests").raw["guests"] is [JSON] {guests=extras.object("guests").rows("guests")}
+            if Date().timeIntervalSince(lastInvite)>30 {
+                lastInvite=Date()
+                if let result=try? await api.rpc("get_table_session_sharing_status",["p_qr_token":saved.table]),let row=rows(result).first{sharing=row.raw["sharing_enabled"] as? Bool != false}
+                await loadInvite()
             }
-            if let state, !state.s("order_id").isEmpty, state.s("order_id") != saved.order { saved.order=state.s("order_id"); persist(); adding=false }
-            if saved.order.isEmpty || adding { cart=rows(try await api.rpc("get_table_session_cart",args())) }
-            let permission=rows(try await api.rpc("get_table_session_order_permission",args())).first
-            canSubmit = !saved.host.isEmpty || permission?.raw["allow_guest_submit"] as? Bool == true
-            if let g=rows(try await api.rpc("get_table_session_guests",args())).first { guests=g.rows("guests") }
-            if !saved.host.isEmpty, let s=rows(try await api.rpc("get_table_session_sharing_status",["p_qr_token":saved.table])).first { sharing=s.raw["sharing_enabled"] as? Bool != false }
         }
         if !saved.order.isEmpty {
             let snapshot=try await api.rpc("get_tt_tracking_snapshot",credentials()) as? JSON ?? [:]
             if let r=snapshot["order"] as? JSON {
-                var updated=r; if let payment=snapshot["payment"] as? String { updated["payment_status"]=payment }; order=Row(raw:updated); let signature=order?.s("status") ?? ""; if !lastSound.isEmpty && lastSound != signature && UserDefaults.standard.bool(forKey:"tt.native.sound"){AudioServicesPlaySystemSound(1057)};lastSound=signature
+                var updated=r; if let payment=snapshot["payment"] as? String{updated["payment_status"]=payment}
+                let incoming=Row(raw:updated),status=incoming.s("status")
+                if lastTrackedOrder==saved.order,!lastSound.isEmpty,lastSound != status {
+                    if UserDefaults.standard.bool(forKey:"tt.native.sound"){AudioServicesPlaySystemSound(1057)}
+                    if notificationsEnabled {NativeNotifications.shared.send("Order #"+incoming.s("order_number"),"Your order is now "+title(status).lowercased()+".")}
+                }
+                if lastTrackedOrder != saved.order,!notificationsEnabled,!UserDefaults.standard.bool(forKey:"tt.native.notificationAsked"),!["completed","cancelled"].contains(status){notificationPrompt=true;UserDefaults.standard.set(true,forKey:"tt.native.notificationAsked")}
+                order=incoming;lastTrackedOrder=saved.order;lastSound=status
+
             } else { throw APIError("Could not load your order.") }
             if !tableActive, !saved.access.isEmpty, !((order?.s("table_qr_token") ?? "").isEmpty) { try await restoreSeat() };if tableActive {
-                requests=rows(try await api.rpc("get_qr_service_requests",["p_qr_token":saved.table])).filter{$0.s("order_id")==saved.order || $0.s("order_id").isEmpty}
+                let fetched=rows(try await api.rpc("get_qr_service_requests",["p_qr_token":saved.table])).filter{$0.s("order_id")==saved.order || $0.s("order_id").isEmpty}
+                if requestOrder != saved.order {requestStatuses=[:];requestOrder=saved.order}
+                for r in fetched {
+                    let status=r.s("status"),previous=requestStatuses[r.id]
+                    if notificationsEnabled,let previous,previous != status,["acknowledged","accepted","completed"].contains(status) {
+                        NativeNotifications.shared.send("Help request update",status=="completed" ? "Your request has been resolved." : "A team member is on the way to help you shortly.")
+                    }
+                    requestStatuses[r.id]=status
+                }
+                requests=fetched
             }
             if Date().timeIntervalSince(lastWifi)>60 {
-                wifi=rows(try await api.rpc("get_order_guest_wifi",credentials())).first; lastWifi=Date()
+                if let result=try? await api.rpc("get_order_guest_wifi",credentials()){wifi=rows(result).first;lastWifi=Date()}
             }
         }
     }
@@ -226,7 +382,7 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
             guard self.saved.order.isEmpty || self.adding, !self.ended else { throw APIError("This order is not editable.") }
             if self.tableActive {
                 try await self.api.rpc("change_table_session_cart_item",["p_qr_token":self.saved.table,"p_session_id":self.saved.session,"p_menu_item_id":id,"p_delta":delta,"p_guest_label":self.saved.name,"p_guest_token":self.saved.guest])
-                self.cart=rows(try await self.api.rpc("get_table_session_cart",self.args()))
+                self.cart=rows(try await self.api.rpc("get_table_session_cart",self.args()));self.queued=true
             } else { self.local[id]=max(0,(self.local[id] ?? 0)+delta) }
         }
     }
@@ -251,11 +407,11 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func permission(_ allow:Bool) async { await act {
         guard !self.saved.host.isEmpty else { return }
         let result=try await self.api.rpc("set_table_session_order_permission_v2",["p_qr_token":self.saved.table,"p_session_id":self.saved.session,"p_host_token":self.saved.host,"p_allow_guest_submit":allow])
-        guard result as? Bool == allow else { throw APIError("Permission change not confirmed.") }; self.notice="Ordering permission saved."
+        guard result as? Bool == allow else { throw APIError("Permission change not confirmed.") }; self.notice="Ordering permission saved.";self.queued=true
     } }
     func setSharing(_ enabled:Bool) async { await act {
         let result=try await self.api.rpc("set_table_session_sharing",["p_session_id":self.saved.session,"p_host_token":self.saved.host,"p_sharing_enabled":enabled])
-        guard result as? Bool == enabled else { throw APIError("Sharing change not confirmed.") }; self.sharing=enabled
+        guard result as? Bool == enabled else { throw APIError("Sharing change not confirmed.") }; self.sharing=enabled;self.queued=true
     } }
     func help(_ type:String,message:String="") async { await act {
         guard self.tableActive else { throw APIError("Join a table first.") }
@@ -286,7 +442,7 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func depart() async {await act{guard self.tableActive else{return};_ = try await self.api.rpc("customer_mark_departing",["p_order_id":self.saved.order,"p_qr_token":self.saved.table]);self.notice="Thanks for letting us know. Staff will clean and reset the table."}}
     func water(_ type:String,_ size:String) async {await act{guard self.tableActive,!self.saved.order.isEmpty else{return};_ = try await self.api.rpc("append_to_order_v2",["p_order_id":self.saved.order,"p_qr_token":self.saved.table,"p_items":[JSON](),"p_water_type":type,"p_water_size":size,"p_host_token":nullable(self.saved.host)]);_ = try await self.api.rpc("submit_service_request",["p_qr_token":self.saved.table,"p_order_id":self.saved.order,"p_request_type":"water","p_message":type+" Water ("+size+")"]);self.notice="Water added to your order.";try await self.refreshData()}}
     func review(_ email:String,_ food:Int,_ service:Int,_ comments:String) async {await act{guard !email.isEmpty,!self.saved.order.isEmpty else{throw APIError("Enter your email address.")};_ = try await self.api.rpc("submit_customer_review",["p_order_id":self.saved.order,"p_qr_token":nullable(self.saved.table),"p_email":email,"p_food_rating":food,"p_service_rating":service,"p_comments":nullable(comments)]);self.notice="Thank you for your feedback."}}
-    func home() { if tableActive && order?.s("status")=="cancelled" {notice="This order was cancelled. Your table remains connected until the restaurant ends the session.";return}; guard ended || (!tableActive && (["cancelled","completed"].contains(order?.s("status") ?? "") || (saved.orderType=="takeaway" && order?.s("status")=="served"))) else { return }; saved=Saved();persist();order=nil;wifi=nil;cart=[];guests=[];requests=[];ended=false;adding=false;local=[:];lastWifi=Date.distantPast }
+    func home() { if tableActive && order?.s("status")=="cancelled" {notice="This order was cancelled. Your table remains connected until the restaurant ends the session.";return}; guard ended || (!tableActive && (["cancelled","completed"].contains(order?.s("status") ?? "") || (saved.orderType=="takeaway" && order?.s("status")=="served"))) else { return }; saved=Saved();persist();order=nil;wifi=nil;cart=[];guests=[];requests=[];ended=false;adding=false;local=[:];lastWifi=Date.distantPast;lastInvite=Date.distantPast;lastTrackedOrder="";lastSound="";requestStatuses=[:];requestOrder="";live.stop() }
 }
 
 struct NativeScanner: UIViewControllerRepresentable {
@@ -308,7 +464,7 @@ struct NativeScanner: UIViewControllerRepresentable {
 enum TT {
     static let ink=Color(hex:0x302123), plum=Color(hex:0x4a2331), deep=Color(hex:0x351923), copper=Color(hex:0x925138), peach=Color(hex:0xefc8b0), ivory=Color(hex:0xfbF6ee), paper=Color(hex:0xfffdf9), blush=Color(hex:0xf6e9e4), muted=Color(hex:0x6d5556), line=Color(hex:0xe8d9d0)
     static let navy=Color(hex:0x15223b), blue=Color(hex:0x3656c9), staffBG=Color(hex:0xf3f5f9), staffText=Color(hex:0x172137), staffMuted=Color(hex:0x68758a), staffLine=Color(hex:0xe1e5ed)
-    static let update="14 Dec 2026 • 03:51 GMT"
+    static let update="14 Dec 2026 • 04:09 GMT"
 }
 extension Color { init(hex:UInt32){self.init(red:Double((hex>>16)&255)/255,green:Double((hex>>8)&255)/255,blue:Double(hex&255)/255)} }
 struct TTButton:ButtonStyle {
@@ -439,7 +595,10 @@ struct CustomerRoot: View {
                 .sheet(isPresented:$showWater){waterView}
                 .sheet(isPresented:$showPDF){if let pdfURL {NavigationStack{PDFKitView(url:pdfURL).navigationTitle("Receipt").navigationBarTitleDisplayMode(.inline).toolbar{ToolbarItem(placement:.navigationBarLeading){Button("Close"){showPDF=false}};ToolbarItem(placement:.navigationBarTrailing){ShareLink(item:pdfURL)}}}}}
                 .alert("Something else",isPresented:$showOther){TextField("What do you need?",text:$otherMessage);Button("Send"){Task{await m.help("other",message:otherMessage)}};Button("Cancel",role:.cancel){}}
-                .task{await m.boot();while !Task.isCancelled{try? await Task.sleep(nanoseconds:3_000_000_000);if phase == .active{await m.refresh()}}}
+                .task{await m.boot();while !Task.isCancelled{do{try await Task.sleep(nanoseconds:3_000_000_000)}catch{break};if phase == .active{await m.refresh()}}}
+                .onChange(of:phase){p in if p == .active{Task{m.resumeWatching();await m.refresh()}}else{m.stopWatching()}}
+                .alert("Get order updates",isPresented:$m.notificationPrompt){Button("Enable notifications"){Task{await m.enableNotifications()}};Button("Not now",role:.cancel){}}message:{Text("Receive order and service request updates while the app is connected.")}
+
         }.tint(TT.plum)
     }
     var header:some View {
@@ -543,11 +702,12 @@ struct CustomerRoot: View {
             Kicker(value:"Your table");PText(value:"Share this table",size:32)
             Text("Everyone at this table shares one basket. Any guest can add items; when an order is placed, all joined guests open live order tracking.").foregroundStyle(TT.muted)
             VStack(alignment:.leading,spacing:8){HStack{Text("At this table").font(.headline);Spacer();StatusPill(value:"\(m.guests.count) guests")};Text(m.guests.map{$0.s("name")+($0.s("guest_token")==m.saved.guest ? " · You":"")}.joined(separator:"   ·   "))}.ttCard()
-            if !m.saved.host.isEmpty{VStack(alignment:.leading,spacing:8){Text("Invite your table guests").font(.headline);Text("Ask guests to scan the printed table QR, then share this joining code.").font(.caption).foregroundStyle(TT.muted);Text(m.saved.invite).font(.system(size:32,design:.serif)).tracking(4);Button("Copy code"){UIPasteboard.general.string=m.saved.invite}.buttonStyle(TTButton(light:true))}.ttCard()
+            if m.sharing && !m.tableLink.isEmpty{VStack(alignment:.leading,spacing:10){Text("Scan to join this table").font(.headline);QRPicture(code:m.tableLink).frame(width:180,height:180).frame(maxWidth:.infinity);ShareLink(item:m.tableLink){Label("Share table QR link",systemImage:"square.and.arrow.up")}.buttonStyle(TTButton(light:true))}.ttCard()}
+            if !m.saved.host.isEmpty{VStack(alignment:.leading,spacing:8){Text("Invite your table guests").font(.headline);Text("Ask guests to scan this QR or the printed table QR, then enter your joining code.").font(.caption).foregroundStyle(TT.muted);Text(m.saved.invite).font(.system(size:32,design:.serif)).tracking(4);if let date=ISO8601DateFormatter().date(from:m.inviteExpiry){Text("Invite expires "+date.formatted(date:.omitted,time:.shortened)).font(.caption).foregroundStyle(TT.muted)};Button("Copy code"){UIPasteboard.general.string=m.saved.invite}.buttonStyle(TTButton(light:true))}.ttCard()
                 Toggle("Allow guests to join",isOn:Binding(get:{m.sharing},set:{v in Task{await m.setSharing(v)}})).ttCard()
                 VStack(alignment:.leading){Text("Who can place the order?").font(.headline);HStack{Button("Host only"){Task{await m.permission(false)}};Button("Anyone at the table"){Task{await m.permission(true)}}}.buttonStyle(TTButton(light:true))}.ttCard()
             }
-        }.padding()}.background(TT.ivory).navigationBarTitleDisplayMode(.inline).toolbar{Button("Close"){share=false}}}
+        }.padding()}.background(TT.ivory).navigationBarTitleDisplayMode(.inline).toolbar{Button("Close"){share=false}}.task{await m.loadInvite()}}
     }
     var scannerSheet:some View{
         NavigationStack{VStack(alignment:.leading,spacing:16){PText(value:"Scan your table QR",size:30);Text("Point your camera at your table’s QR. The camera stays on this device.").foregroundStyle(TT.muted);Button{scanDialog=false;Task{let allowed=await AVCaptureDevice.requestAccess(for:.video);if allowed && DataScannerViewController.isSupported && DataScannerViewController.isAvailable{try? await Task.sleep(nanoseconds:350_000_000);scan=true}else{m.error="Camera unavailable. Paste your table link."}}}label:{Label("Start camera",systemImage:"camera")}.buttonStyle(TTButton());Text("Or paste your table link").font(.headline);TextField("https://…",text:$link).textFieldStyle(.roundedBorder).textInputAutocapitalization(.never);Button("Open table"){scanDialog=false;Task{await m.inspect(link)}}.buttonStyle(TTButton());Spacer()}.padding().background(TT.ivory).toolbar{Button("Close"){scanDialog=false}}}
@@ -557,6 +717,7 @@ struct CustomerRoot: View {
             if let o=m.order{
                 summaryCard(o)
                 progressCard(o)
+                VStack(alignment:.leading,spacing:8){PText(value:"Order notifications",size:25);Text(m.notificationsEnabled ? "Notifications enabled while connected to the app." : "Get order and help request updates while the app is connected.").font(.caption).foregroundStyle(TT.muted);if !m.notificationsEnabled{Button("Enable notifications"){Task{await m.enableNotifications()}}.buttonStyle(TTButton(light:true))}}.ttCard()
                 if let wifi=m.wifi{wifiCard(wifi)}
                 if m.tableActive && !["completed","cancelled"].contains(o.s("status")){helpCard}
                 if ["served","completed"].contains(o.s("status")){reviewCard}
@@ -621,8 +782,17 @@ struct PDFKitView:UIViewRepresentable {
     @Published var history:[Row]=[]
     @Published var historyDate=Date()
     private let api=API()
-    private var refreshing=false
-    private var userID=""
+        private var userID=""
+    private let live=LiveConnection()
+    private var watching=true
+    private var refreshTask:Task<Void,Never>?
+    private var queued=false
+    func watch() {
+        guard watching,member != nil,let token=api.token else{live.stop();return}
+        live.configure(topics:["native-staff-"+userID],token:token,tables:["orders","dining_tables","service_requests","table_sessions","menu_items","menu_categories"]){[weak self] in Task{await self?.refresh()}}
+    }
+    func stopWatching(){watching=false;live.stop()}
+    func resumeWatching(){watching=true;watch()}
     var currentUserID:String{userID}
     var role:String {member?.s("role") ?? ""}
     func allowed(_ key:String)->Bool {
@@ -645,8 +815,9 @@ struct PDFKitView:UIViewRepresentable {
         return result
     }
     func act(_ work:() async throws -> Void) async {
-        guard !busy,!refreshing else{return};busy=true;error="";defer{busy=false}
-        do{try await work()}catch{self.error=error.localizedDescription}
+        guard !busy else{return};busy=true;error="";await refreshTask?.value
+        defer{busy=false;watch();if queued{queued=false;Task{await self.refresh()}}}
+        do{try await work()}catch{if !wasCancelled(error){self.error=error.localizedDescription}}
     }
     func login(email:String,password:String) async {
         await act {
@@ -663,10 +834,20 @@ struct PDFKitView:UIViewRepresentable {
         member=row
         if !workspace.isEmpty && !workspaces.contains(workspace){workspace=workspaces.first ?? "";orders=[];tables=[];requests=[];waiterOrders=[]}
     }
-    func logout(){api.token=nil;member=nil;workspace="";orders=[];tables=[];requests=[];waiterOrders=[];history=[];userID=""}
+    func logout(){live.stop();api.token=nil;member=nil;workspace="";orders=[];tables=[];requests=[];waiterOrders=[];history=[];userID=""}
     func refresh() async {
-        guard member != nil,!busy,!refreshing else{return};refreshing=true;defer{refreshing=false}
-        do{try await verifyMember();try await load()}catch{self.error=error.localizedDescription}
+        guard member != nil else{return}
+        if busy {queued=true;return}
+        if let task=refreshTask {queued=true;await task.value;return}
+        let task=Task{[weak self] in
+            guard let self else{return}
+            repeat {
+                self.queued=false
+                do{try await self.verifyMember();try await self.load();self.error=""}catch{if !wasCancelled(error){self.error=error.localizedDescription}}
+            }while self.queued && !self.busy && self.member != nil
+            self.refreshTask=nil
+        }
+        refreshTask=task;await task.value
     }
     func bounds(_ date:Date)->[(String,String)] {
         var cal=Calendar(identifier:.gregorian);cal.timeZone=TimeZone(identifier:"Europe/London") ?? .current
@@ -848,7 +1029,8 @@ struct StaffRoot:View {
                     }
                 }
             }.background(TT.staffBG).foregroundStyle(TT.staffText).toolbar(.hidden,for:.navigationBar).preferredColorScheme(.light)
-            .task{while !Task.isCancelled{try? await Task.sleep(nanoseconds:5_000_000_000);if phase == .active && ["Dashboard","Orders","Kitchen","Waiter","Customer service","Public order screen"].contains(m.workspace){await m.refresh()}}}
+            .onChange(of:phase){p in if p == .active{m.resumeWatching();Task{await m.refresh()}}else{m.stopWatching()}}
+            .task{while !Task.isCancelled{do{try await Task.sleep(nanoseconds:5_000_000_000)}catch{break};if phase == .active && ["Dashboard","Orders","Kitchen","Waiter","Customer service","Public order screen"].contains(m.workspace){await m.refresh()}}}
             .confirmationDialog("End this table session?",isPresented:Binding(get:{confirm != nil},set:{if !$0{confirm=nil}}),titleVisibility:.visible){Button("End session",role:.destructive){if let r=confirm{Task{await m.reset(r)}};confirm=nil};Button("Cancel",role:.cancel){confirm=nil}}
             .confirmationDialog("Permanently remove this table?",isPresented:Binding(get:{deleteConfirm != nil},set:{if !$0{deleteConfirm=nil}}),titleVisibility:.visible){Button("Remove table",role:.destructive){if let t=deleteConfirm{Task{await m.deleteTable(t)}};deleteConfirm=nil};Button("Cancel",role:.cancel){deleteConfirm=nil}}
             .sheet(isPresented:$sheetDish){DishEditor(model:m,dish:editingDish)}
