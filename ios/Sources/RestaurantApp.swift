@@ -308,7 +308,7 @@ struct NativeScanner: UIViewControllerRepresentable {
 enum TT {
     static let ink=Color(hex:0x302123), plum=Color(hex:0x4a2331), deep=Color(hex:0x351923), copper=Color(hex:0x925138), peach=Color(hex:0xefc8b0), ivory=Color(hex:0xfbF6ee), paper=Color(hex:0xfffdf9), blush=Color(hex:0xf6e9e4), muted=Color(hex:0x6d5556), line=Color(hex:0xe8d9d0)
     static let navy=Color(hex:0x15223b), blue=Color(hex:0x3656c9), staffBG=Color(hex:0xf3f5f9), staffText=Color(hex:0x172137), staffMuted=Color(hex:0x68758a), staffLine=Color(hex:0xe1e5ed)
-    static let update="14 Dec 2026 • 03:49 GMT"
+    static let update="14 Dec 2026 • 03:51 GMT"
 }
 extension Color { init(hex:UInt32){self.init(red:Double((hex>>16)&255)/255,green:Double((hex>>8)&255)/255,blue:Double(hex&255)/255)} }
 struct TTButton:ButtonStyle {
@@ -341,7 +341,7 @@ struct StatusPill: View {
 struct BrandMark:View {
     let logo:String;var staff=false
     var body:some View {
-        ZStack {RoundedRectangle(cornerRadius:10).fill(staff ? TT.blue:TT.plum);if let comma=logo.firstIndex(of:","),let data=Data(base64Encoded:String(logo[logo.index(after:comma)...])),let image=UIImage(data:data){Image(uiImage:image).resizable().scaledToFit().padding(3)}else{Image(systemName:"leaf.fill").font(.system(size:22,weight:.medium)).foregroundStyle(.white)}}.frame(width:39,height:39)
+        ZStack {RoundedRectangle(cornerRadius:10).fill(staff ? TT.blue:TT.plum);if let comma=logo.firstIndex(of:","),let data=Data(base64Encoded:String(logo[logo.index(after:comma)...])),let image=UIImage(data:data){Image(uiImage:image).resizable().scaledToFit().padding(3)}else{Image(systemName:"leaf.fill").font(.system(size:22,weight:.medium)).foregroundStyle(.white)}}.frame(width:staff ? 34:34,height:34)
     }
 }
 struct QRPicture:View {
@@ -372,6 +372,12 @@ func receiptPDF(_ order:Row, brand:String)->URL? {
         if y>738{header()};draw("Grand total (GBP): "+money(order.n("subtotal")),CGRect(x:36,y:y+8,width:520,height:26),UIFont.boldSystemFont(ofSize:17));draw("Thank you for dining with us. Not a VAT invoice.",CGRect(x:36,y:y+44,width:520,height:30))
     };return url}catch{return nil}
 }
+@MainActor final class RestaurantMusic:ObservableObject {
+    private var player:AVQueuePlayer?
+    private var looper:AVPlayerLooper?
+    func play(){if player==nil,let url=URL(string:"https://ahmiiraj123.github.io/Restaurants/thyme-evening-loop.mp3"){let queue=AVQueuePlayer();queue.volume=0.35;looper=AVPlayerLooper(player:queue,templateItem:AVPlayerItem(url:url));player=queue};player?.play()}
+    func pause(){player?.pause()}
+}
 struct CustomerRoot: View {
     @StateObject private var m=CustomerModel()
     @State private var scan=false
@@ -401,6 +407,9 @@ struct CustomerRoot: View {
     @State private var pdfURL:URL?
     @State private var showPDF=false
     @AppStorage("tt.native.sound") private var sound=false
+    @AppStorage("tt.native.music") private var musicEnabled=true
+    @StateObject private var music=RestaurantMusic()
+    @State private var musicActivated=false
     @Environment(\.scenePhase) private var phase
     var inMenu:Bool{!m.ended && (m.saved.order.isEmpty || m.adding) && m.gate.isEmpty}
     var body:some View {
@@ -421,7 +430,7 @@ struct CustomerRoot: View {
                     }.refreshable{await m.refresh()}
                 }
                 if inMenu {basketBar}
-            }.foregroundStyle(TT.ink).background(TT.ivory).toolbar(.hidden,for:.navigationBar)
+            }.foregroundStyle(TT.ink).background(TT.ivory).toolbar(.hidden,for:.navigationBar).simultaneousGesture(TapGesture().onEnded{if musicEnabled && !musicActivated{musicActivated=true;music.play()}}).onChange(of:phase){p in if p == .active && musicActivated && musicEnabled{music.play()}else{music.pause()}}
                 .preferredColorScheme(.light)
                 .sheet(isPresented:$scan){NavigationStack{NativeScanner{value in scan=false;Task{await m.inspect(value)}}.navigationTitle("Scan your table QR").navigationBarTitleDisplayMode(.inline).toolbar{Button("Close"){scan=false}}}}
                 .sheet(isPresented:$scanDialog){scannerSheet}
@@ -440,6 +449,7 @@ struct CustomerRoot: View {
                 VStack(alignment:.leading,spacing:3){Text(m.brandName).font(.system(size:23,weight:.bold,design:.serif)).tracking(-0.9).foregroundStyle(TT.deep);Kicker(value:inMenu ? "Dine at your table":"Live order tracking")}
                 Spacer()
                 Button{sound.toggle()}label:{Image(systemName:sound ? "speaker.wave.2.fill":"speaker.slash").font(.system(size:16,weight:.semibold)).padding(9).background(TT.paper,in:RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).strokeBorder(TT.line))}
+                Button{musicEnabled.toggle();musicActivated=true;if musicEnabled{music.play()}else{music.pause()}}label:{Image(systemName:musicEnabled ? "music.note":"music.note").overlay{if !musicEnabled{Rectangle().frame(width:22,height:2).rotationEffect(.degrees(-42))}}.font(.system(size:16,weight:.semibold)).padding(9).background(TT.paper,in:RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).strokeBorder(TT.line))}
             }
             Text("Last updated: "+TT.update).font(.system(size:10)).foregroundStyle(TT.muted)
         }.padding(.horizontal,15).padding(.vertical,10).background(TT.ivory).overlay(alignment:.bottom){Rectangle().fill(TT.line).frame(height:1)}
@@ -475,14 +485,14 @@ struct CustomerRoot: View {
     func hero(_ proxy:ScrollViewProxy)->some View {
         VStack(alignment:.leading,spacing:12){
             Text("FRESHLY PREPARED · THOUGHTFULLY SERVED").font(.system(size:9,weight:.heavy)).tracking(1.15).foregroundStyle(TT.peach)
-            Text("Good food.\nGood company.").font(.system(size:44,weight:.regular,design:.serif)).tracking(-1.7).foregroundStyle(TT.ivory).fixedSize(horizontal:false,vertical:true)
+            Text("Good food.\nGood company.").font(.system(size:34,weight:.regular,design:.serif)).tracking(-1.7).foregroundStyle(TT.ivory).fixedSize(horizontal:false,vertical:true)
             Text("Browse our menu, choose your favourites and send your order directly to the kitchen.").font(.system(size:15)).foregroundStyle(Color(hex:0xf4e5dc))
             Text(m.saved.tableName.isEmpty ? "No table selected":m.saved.tableName).font(.system(size:12,weight:.medium)).padding(.horizontal,11).padding(.vertical,7).background(.white.opacity(0.1),in:Capsule()).foregroundStyle(TT.ivory)
             HStack(spacing:8){
                 Button{withAnimation{proxy.scrollTo("menu",anchor:.top)}}label:{Label("Explore the menu",systemImage:"book").font(.system(size:12,weight:.bold)).padding(11).background(TT.peach,in:RoundedRectangle(cornerRadius:9)).foregroundStyle(TT.deep)}
                 if m.tableActive{Button{share=true}label:{Label("Share this table",systemImage:"person.2").font(.system(size:12,weight:.bold)).padding(11).foregroundStyle(TT.ivory).overlay(RoundedRectangle(cornerRadius:9).strokeBorder(TT.peach.opacity(0.45)))}}
             }
-        }.padding(24).frame(maxWidth:.infinity,alignment:.leading).background(RadialGradient(colors:[Color(hex:0x744452),TT.deep],center:.topTrailing,startRadius:1,endRadius:310),in:RoundedRectangle(cornerRadius:24))
+        }.padding(17).frame(maxWidth:.infinity,alignment:.leading).background(RadialGradient(colors:[Color(hex:0x744452),TT.deep],center:.topTrailing,startRadius:1,endRadius:310),in:RoundedRectangle(cornerRadius:17))
     }
     func categoryButton(_ label:String,id:String)->some View{Button{category=id}label:{Text(label).font(.system(size:13,weight:.semibold)).padding(.horizontal,12).padding(.vertical,11).foregroundStyle(category==id ? .white:TT.plum).background(category==id ? TT.plum:TT.blush,in:Capsule())}}
     func dishCard(_ dish:Row)->some View{
@@ -490,16 +500,16 @@ struct CustomerRoot: View {
             GeometryReader{geo in
                 ZStack{RadialGradient(colors:[TT.paper,Color(hex:0xf0ddd0)],center:.center,startRadius:20,endRadius:180);if let ui=decodeImage(dish.s("image_url")){Image(uiImage:ui).resizable().scaledToFill()}else if let url=URL(string:dish.s("image_url")),url.scheme=="https"{AsyncImage(url:url){image in image.resizable().scaledToFill()}placeholder:{Image(systemName:"fork.knife.circle").font(.system(size:60)).foregroundStyle(TT.copper)}}else{Image(systemName:"fork.knife.circle").font(.system(size:60)).foregroundStyle(TT.copper)}}
                     .frame(width:geo.size.width,height:geo.size.height).clipped()
-            }.aspectRatio(2.05,contentMode:.fit)
+            }.aspectRatio(2.45,contentMode:.fit).frame(maxHeight:154)
             VStack(alignment:.leading,spacing:8){
                 Kicker(value:m.cats.first(where:{$0.id==dish.s("category_id")})?.s("name") ?? "Menu")
-                PText(value:dish.s("name"),size:27)
+                PText(value:dish.s("name"),size:23)
                 if !dish.s("description").isEmpty{Text(dish.s("description")).font(.system(size:14)).foregroundStyle(TT.muted)}
                 if !dish.s("ingredients").isEmpty || !dish.s("allergens").isEmpty {DisclosureGroup("Ingredients & allergens"){if !dish.s("ingredients").isEmpty{Text(dish.s("ingredients"))};if !dish.s("allergens").isEmpty{Text("Allergens: "+dish.s("allergens"))}}.font(.system(size:12)).foregroundStyle(TT.copper)}
                 Divider().overlay(TT.line)
                 HStack{Text(money(dish.n("price"))).font(.system(size:17,weight:.bold)).foregroundStyle(TT.plum);Spacer();if dish.b("is_available"){Button{Task{await m.change(dish.id,delta:1)}}label:{Label("Add",systemImage:"plus")}.buttonStyle(TTButton(compact:true)).disabled(m.busy)}else{Text(nonempty(dish.s("unavailable_reason"),fallback:"Unavailable")).font(.caption).foregroundStyle(.red)}}
-            }.padding(16)
-        }.background(TT.paper).clipShape(RoundedRectangle(cornerRadius:17)).overlay(RoundedRectangle(cornerRadius:17).strokeBorder(TT.line)).shadow(color:TT.deep.opacity(0.04),radius:10,y:3)
+            }.padding(12)
+        }.background(TT.paper).clipShape(RoundedRectangle(cornerRadius:14)).overlay(RoundedRectangle(cornerRadius:17).strokeBorder(TT.line)).shadow(color:TT.deep.opacity(0.04),radius:10,y:3)
     }
     var basketBar:some View{
         HStack(spacing:10){
@@ -672,6 +682,7 @@ struct PDFKitView:UIViewRepresentable {
             if allowed("dashboard") || allowed("orders") || allowed("screen") {
                 tables=try await api.select("dining_tables","id,table_name,availability_status,is_active,qr_token",[("restaurant_id","eq."+rid),("is_active","eq.true"),("order","table_name.asc")])
                 orders=try await api.select("orders",fields,[("restaurant_id","eq."+rid),("order","created_at.desc"),("limit","150")]+bounds(Date()))
+                if workspace=="Dashboard"{activeSessions=(try? await api.select("table_sessions","id,table_id,order_id",[("restaurant_id","eq."+rid),("status","eq.active"),("expires_at","gt."+ISO8601DateFormatter().string(from:Date()))])) ?? []}
             }
             if allowed("requests") {requests=try await api.select("service_requests","id,request_type,message,status,table_id,order_id,table_name_snapshot,dining_tables(table_name),created_at",[("restaurant_id","eq."+rid),("status","in.(open,acknowledged,accepted)"),("order","created_at.asc")]+bounds(Date()))}
         case "Menu":try await selectMenu()
@@ -711,7 +722,7 @@ struct PDFKitView:UIViewRepresentable {
     }}
     func resolve(_ r:Row,_ status:String) async {await act{
         guard self.allowed("waiter") || self.allowed("requests") else{throw APIError("Not permitted.")}
-        try await self.api.rpc("resolve_waiter_request",["p_request_id":r.id,"p_status":status]);try await self.load()
+        if self.workspace=="Waiter" { _ = try await self.api.rpc("resolve_waiter_request",["p_request_id":r.id,"p_status":status]) } else { try await self.api.patch("service_requests",id:r.id,["status":status,"updated_at":ISO8601DateFormatter().string(from:Date())]) };try await self.load()
     }}
     func reset(_ t:Row) async {await act{
         guard self.allowed("tables") || self.allowed("dashboard") else{throw APIError("Not permitted.")}
@@ -891,7 +902,7 @@ struct StaffRoot:View {
                     Button{selectedTable=selectedTable==t.id ? "":t.id}label:{
                         VStack(alignment:.leading,spacing:7){
                             Text(t.s("table_name")).font(.headline)
-                            StatusPill(value:os.isEmpty ? (t.s("availability_status")=="available" ? "Idle":nonempty(t.s("availability_status"),fallback:"idle")):"busy",staff:true)
+                            StatusPill(value:os.isEmpty && !m.activeSessions.contains(where:{$0.s("table_id")==t.id}) ? (t.s("availability_status")=="available" ? "Idle":nonempty(t.s("availability_status"),fallback:"idle")):"busy",staff:true)
                             if !os.isEmpty{Text("\(os.count) active order(s)").font(.caption)}
                             if !alerts.isEmpty{Label("\(alerts.count) requests",systemImage:"bell.fill").font(.caption).foregroundStyle(.orange)}
                         }.frame(maxWidth:.infinity,alignment:.leading).padding().background(os.contains{$0.s("status")=="pending"} || !alerts.isEmpty ? Color(hex:0xfff8ed):Color.white,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(!alerts.isEmpty || os.contains{$0.s("status")=="pending"} ? Color.orange:TT.staffLine,lineWidth:1.5))
