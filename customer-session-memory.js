@@ -24,11 +24,11 @@
  }
  function validOrder(x){return !!(x&&uuid.test(x.id)&&uuid.test(x.access))}
  function order(){const newer=read(orderKey),older=read(legacyKey);return validOrder(newer)?newer:validOrder(older)?older:null}
- function rememberOrder(id,access,type){if(!uuid.test(id)||!uuid.test(access))return;if(!set(orderKey,JSON.stringify({id,access,type})))return;drop(draftKey);drop(tableKey);if(type==="dine_in")set(legacyKey,JSON.stringify({id,access,type}));else drop(legacyKey)}
+ function rememberOrder(id,access,type){if(!uuid.test(id)||!uuid.test(access))return;if(!set(orderKey,JSON.stringify({id,access,type})))return;drop(draftKey);if(type==="dine_in")set(legacyKey,JSON.stringify({id,access,type}));else drop(legacyKey)}
  function forgetOrder(id){for(const key of [orderKey,legacyKey])if(read(key)?.id===id)drop(key)}
  function closedOrder(row){return !row||["cancelled","completed"].includes(row.status)||(row.status==="served"&&!row.table_qr_token)}
  function cleanBasket(cart){return Object.fromEntries(Object.entries(cart||{}).filter(([id,n])=>uuid.test(id)&&Number.isInteger(n)&&n>0).slice(0,100).map(([id,n])=>[id,Math.min(n,99)]))}
  function draft(){const x=read(draftKey);if(!x)return null;if(!Number.isFinite(x.t)||Date.now()-x.t>86400000){drop(draftKey);return null}return {id:x.id,cart:cleanBasket(x.cart),type:x.type==="takeaway"?"takeaway":"dine_in"}}
- function rememberDraft(cart,type){const old=draft(),id=uuid.test(old?.id)?old.id:crypto.randomUUID();if(set(draftKey,JSON.stringify({id,cart:cleanBasket(cart),type,t:Date.now()})))drop(tableKey)}
+ function rememberDraft(cart,type){const old=draft(),id=uuid.test(old?.id)?old.id:crypto.randomUUID();set(draftKey,JSON.stringify({id,cart:cleanBasket(cart),type,t:Date.now()}))}
  window.TTSessionMemory=Object.freeze({table,rememberTable,forgetTable,order,rememberOrder,forgetOrder,closedOrder,draft,rememberDraft});
 })();
