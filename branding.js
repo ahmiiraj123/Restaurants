@@ -5,6 +5,7 @@
  const HOST='https://khmooxevdkoaayfvbaki.supabase.co', KEY='sb_publishable_tXh1744T0g-X0JM8Dh5hIQ_8Vh5aocZ';
  const DEFAULT='Table & Thyme', STORE='tt-branding-v1', IMAGE_PATTERN=/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/;
  const defaultState=Object.freeze({name:DEFAULT,logo_url:null,favicon_url:null});
+ const defaultIcon=new URL('favicon.png?v=20261214-plum-leaf',document.currentScript?.src||location.href).href;
  const fallbackIcons=new WeakMap(),fallbackNames=new WeakMap(),pageTitle=document.title;
  let state=defaultState,pending=null,epoch=0,updatedAt=0,applied=false;
  const image=(s,max)=>typeof s==='string'&&s.length<=max&&IMAGE_PATTERN.test(s)?s:null;
@@ -31,10 +32,10 @@
    el.replaceChildren(img);el.dataset.ttCustomLogo='1';
   });
   let link=document.getElementById('ttBrandFavicon');
-  if(state.favicon_url){
-   if(!link){link=document.createElement('link');link.id='ttBrandFavicon';link.rel='icon';link.type='image/png';document.head.append(link)}
-   if(link.getAttribute('href')!==state.favicon_url)link.href=state.favicon_url;
-  }else link?.remove();
+  if(!link){link=document.createElement('link');link.id='ttBrandFavicon';link.rel='icon';link.type='image/png';document.head.append(link)}
+  const icon=state.favicon_url||defaultIcon;
+  if(state.favicon_url)link.removeAttribute('sizes');else link.setAttribute('sizes','64x64');
+  if(link.href!==icon)link.href=icon;
   const thanks=document.querySelector('[data-tt-brand-thanks]');
   if(thanks)thanks.textContent='Thank you for visiting '+state.name+'.';
   applied=true;
