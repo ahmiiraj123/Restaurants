@@ -25,6 +25,13 @@ targets:
         CFBundleDisplayName: Table & Thyme
         RestaurantStaff: false
         NSCameraUsageDescription: Scan the restaurant table QR code.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneClassName: UIWindowScene
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).RestaurantSceneDelegate
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
   RestaurantStaff:
@@ -42,6 +49,13 @@ targets:
         CFBundleDisplayName: Restaurant Staff
         RestaurantStaff: true
         NSCameraUsageDescription: Scan restaurant QR codes.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneClassName: UIWindowScene
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).RestaurantSceneDelegate
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
 schemes:
