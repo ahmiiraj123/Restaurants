@@ -28,6 +28,12 @@ jobs:
           for scheme in RestaurantCustomer RestaurantStaff; do
             xcodebuild -project ios/Restaurant.xcodeproj -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "ios/build/$scheme" CODE_SIGNING_ALLOWED=NO build
           done
+      - name: Compile unsigned iPhone device apps
+        run: |
+          set -o pipefail
+          for scheme in RestaurantCustomer RestaurantStaff; do
+            xcodebuild -project ios/Restaurant.xcodeproj -scheme "$scheme" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "ios/device/$scheme" CODE_SIGNING_ALLOWED=NO build
+          done
       - name: Package simulator apps
         run: |
           mkdir -p artifacts
@@ -38,6 +44,15 @@ jobs:
         with:
           name: restaurant-iphone-simulator-apps
           path: artifacts/*.zip
+      - name: Package unsigned device apps
+        run: |
+          for scheme in RestaurantCustomer RestaurantStaff; do
+            ditto -c -k --keepParent "ios/device/$scheme/Build/Products/Release-iphoneos/$scheme.app" "artifacts/$scheme-unsigned.zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restaurant-iphone-unsigned-device-apps
+          path: artifacts/*-unsigned.zip
       - name: Package Xcode source
         run: |
           ditto -c -k --keepParent ios/Sources artifacts/SwiftSources.zip
