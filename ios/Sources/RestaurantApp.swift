@@ -2,7 +2,7 @@ import UIKit
 import SwiftUI
 import VisionKit
 import Security
-import NetworkExtension
+import AVFoundation
 
 typealias JSON = [String: Any]
 struct Row: Identifiable {
@@ -94,11 +94,23 @@ final class RestaurantSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 @MainActor final class CustomerModel: ObservableObject {
     @Published var saved = Vault.load()
-    @Published var menu:[Row] = [], cats:[Row] = [], cart:[Row] = [], guests:[Row] = [], requests:[Row] = []
+    @Published var menu:[Row] = []
+    @Published var cats:[Row] = []
+    @Published var cart:[Row] = []
+    @Published var guests:[Row] = []
+    @Published var requests:[Row] = []
     @Published var order:Row?; @Published var wifi:Row?
-    @Published var error = "", notice = "", busy = false, ended = false, adding = false
-    @Published var canSubmit = false, sharing = true
-    @Published var gate = "", candidate = "", candidateName = "", pendingInvite = ""
+    @Published var error = ""
+    @Published var notice = ""
+    @Published var busy = false
+    @Published var ended = false
+    @Published var adding = false
+    @Published var canSubmit = false
+    @Published var sharing = true
+    @Published var gate = ""
+    @Published var candidate = ""
+    @Published var candidateName = ""
+    @Published var pendingInvite = ""
     @Published var local:[String:Int] = [:]
     private let api = API()
     private var refreshing = false
@@ -268,7 +280,14 @@ struct StatusPill: View {
 }
 struct CustomerRoot: View {
     @StateObject private var m=CustomerModel()
-    @State private var scan=false, link="", name="", code="", notes="", kind="dine_in", category="", basket=false
+    @State private var scan=false
+    @State private var link=""
+    @State private var name=""
+    @State private var code=""
+    @State private var notes=""
+    @State private var kind="dine_in"
+    @State private var category=""
+    @State private var basket=false
     @Environment(\.scenePhase) private var phase
     var body:some View {
         NavigationStack {
@@ -305,7 +324,7 @@ struct CustomerRoot: View {
         VStack(alignment:.leading,spacing:16) {
             if !m.locked {
                 Text("Order something delicious").font(.largeTitle.bold()).foregroundStyle(accent)
-                Button { if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {scan=true}else{m.error="Camera unavailable. Paste your table link below."} } label:{Label("Scan table QR",systemImage:"qrcode.viewfinder").frame(maxWidth:.infinity)}.buttonStyle(.borderedProminent)
+                Button { Task { let allowed = await AVCaptureDevice.requestAccess(for: .video); if DataScannerViewController.isSupported && allowed && DataScannerViewController.isAvailable { scan=true } else { m.error="Camera unavailable. Paste your table link below." } } } label:{Label("Scan table QR",systemImage:"qrcode.viewfinder").frame(maxWidth:.infinity)}.buttonStyle(.borderedProminent)
                 HStack {TextField("Paste table link",text:$link).textInputAutocapitalization(.never).textFieldStyle(.roundedBorder);Button("Join"){Task{await m.inspect(link)}}}
             }
             if m.tableActive {
@@ -378,9 +397,15 @@ struct CustomerRoot: View {
 }
 
 @MainActor final class StaffModel: ObservableObject {
-    @Published var member:Row?, workspace="", error="", busy=false
-    @Published var orders:[Row]=[], tables:[Row]=[], requests:[Row]=[]
-    @Published var waiterOrders:[Row]=[], history:[Row]=[]
+    @Published var member:Row?
+    @Published var workspace=""
+    @Published var error=""
+    @Published var busy=false
+    @Published var orders:[Row]=[]
+    @Published var tables:[Row]=[]
+    @Published var requests:[Row]=[]
+    @Published var waiterOrders:[Row]=[]
+    @Published var history:[Row]=[]
     @Published var historyDate=Date()
     private let api=API()
     private var refreshing=false
@@ -488,7 +513,11 @@ struct CustomerRoot: View {
 }
 struct StaffRoot:View {
     @StateObject private var m=StaffModel()
-    @State private var email="",password="",lane="queued",confirm:Row?,selectedTable=""
+    @State private var email=""
+    @State private var password=""
+    @State private var lane="queued"
+    @State private var confirm:Row?
+    @State private var selectedTable=""
     @Environment(\.scenePhase) private var phase
     var body:some View {
         NavigationStack {
