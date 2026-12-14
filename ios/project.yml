@@ -1,0 +1,55 @@
+name: Restaurant
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  RestaurantCustomer:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tableandthyme.customer
+    info:
+      path: Customer-Info.plist
+      properties:
+        CFBundleDisplayName: Table & Thyme
+        RestaurantStaff: false
+        NSCameraUsageDescription: Scan the restaurant table QR code.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  RestaurantStaff:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tableandthyme.staff
+    info:
+      path: Staff-Info.plist
+      properties:
+        CFBundleDisplayName: Restaurant Staff
+        RestaurantStaff: true
+        NSCameraUsageDescription: Scan restaurant QR codes.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+schemes:
+  RestaurantCustomer:
+    build:
+      targets:
+        RestaurantCustomer: all
+  RestaurantStaff:
+    build:
+      targets:
+        RestaurantStaff: all
