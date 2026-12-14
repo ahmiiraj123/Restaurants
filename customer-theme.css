@@ -155,3 +155,66 @@ body.tt-customer{--tt-ink:#302123;--tt-plum:#4a2331;--tt-plum-deep:#351923;--tt-
 .tt-customer .tt-audio-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;flex:none;max-width:100%}
 .tt-customer #customerMusicToggle::before{content:"";inline-size:16px;block-size:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 18V5l10-2v13M10 18c0 1.5-1.6 2.7-3.6 2.7S3 19.5 3 18s1.5-2.7 3.4-2.7S10 16.5 10 18Zm10-2c0 1.5-1.6 2.7-3.6 2.7S13 17.5 13 16s1.5-2.7 3.4-2.7S20 14.5 20 16Z'/%3E%3C/svg%3E") center/contain no-repeat}
 @media(max-width:510px){.tt-customer .tt-top{align-items:stretch;flex-direction:column;gap:6px}.tt-customer .tt-audio-controls{justify-content:flex-start}.tt-customer .tt-audio-controls button{padding-inline:9px}}
+
+/* Phone layout: compact controls, deliberate category scrolling, and a bottom-sheet basket. */
+.tt-menu .tt-category-track{display:contents}
+@media (max-width:619px){
+ .tt-customer .tt-top{margin-inline:calc(-1 * var(--tt-phone-gutter));padding:6px var(--tt-phone-gutter);min-height:58px;flex-direction:row;align-items:center;gap:8px}
+ .tt-customer{--tt-phone-gutter:clamp(12px,4vw,22px)}
+ .tt-menu .wrap{padding-inline:var(--tt-phone-gutter)}
+ .tt-tracking{padding-inline:var(--tt-phone-gutter)}
+ .tt-customer .tt-identity{gap:8px}
+ .tt-customer .tt-mark{flex-basis:34px;width:34px;height:34px;border-radius:10px}
+ .tt-customer .tt-mark svg{width:20px;height:20px}
+ .tt-customer .tt-top .brand{font-size:clamp(20px,5vw,25px)}
+ .tt-customer .tt-top .tt-kicker{font-size:8px;letter-spacing:.12em}
+ .tt-customer .tt-audio-controls{flex-wrap:nowrap;gap:5px;margin-left:auto;max-width:none}
+ .tt-customer .tt-audio-controls button:is(#customerSoundToggle,#customerMusicToggle){width:44px;height:44px;margin:0;padding:0;gap:0;font-size:0;position:relative}
+ .tt-customer .tt-audio-controls button:is(#customerSoundToggle,#customerMusicToggle)::before{width:19px;height:19px}
+ .tt-customer .tt-audio-controls button[aria-pressed=false]::after{content:"";position:absolute;inline-size:23px;block-size:2px;border-radius:2px;background:currentColor;transform:rotate(-42deg);pointer-events:none}
+ .tt-menu .hero{margin:10px 0 15px;padding:17px 16px;border-radius:17px}
+ .tt-menu .hero h1{font:500 clamp(32px,8vw,47px)/1.02 var(--tt-serif)!important;margin:8px 0}
+ .tt-menu .hero p{margin-bottom:8px;font-size:14px;line-height:1.4}
+ .tt-menu .hero-actions{margin-top:9px}
+ .tt-menu #menuPanel{scroll-margin-top:66px}
+ .tt-menu .sectionhead{margin:16px 0 8px;align-items:flex-end}
+ .tt-menu #currencyLabel{max-width:8ch}
+ .tt-menu #filters{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:8px 0 12px;padding:7px}
+ .tt-menu #filters .search{min-width:0;width:100%}
+ .tt-menu .tt-category-track{display:flex;align-items:center;gap:6px;min-width:0;padding:6px 6px 7px;overflow-x:auto;scrollbar-width:thin;scroll-padding-inline:6px}
+ .tt-menu #filters .pill{flex:none;min-height:44px;max-width:min(74vw,270px);font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+ .tt-menu #menu{gap:11px}
+ .tt-menu #menu .item{border-radius:14px}
+ .tt-menu #menu .dishart{aspect-ratio:2.45;max-height:154px}
+ .tt-menu #menu .dishbody{padding:12px}
+ .tt-menu #menu .dishbody h3{font-size:clamp(21px,5.6vw,26px)}
+ .tt-menu #menu .dishbody details>summary{display:list-item;padding:7px 0}
+ .tt-menu #menu .price-row{padding-top:7px}
+ .tt-menu .cart{width:calc(100% - 2 * var(--tt-phone-gutter));padding:7px 8px;gap:7px}
+ .tt-menu .cart .checkout{min-height:44px;padding-inline:8px}
+ .tt-menu .basket-action{display:flex;align-items:center;flex-direction:row;justify-content:flex-end;gap:5px}
+ .tt-menu .basket-total{font-size:15px}
+ .tt-menu .cart .checkout svg{width:14px;height:14px}
+ .tt-menu #modal.modalback{place-items:end center;overscroll-behavior:contain}
+ .tt-menu #modal .modal{width:min(540px,100%);height:auto;max-height:calc(100dvh - max(56px,env(safe-area-inset-top)));min-width:0;padding:15px 16px calc(13px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;overscroll-behavior:contain;animation:tt-mobile-basket-in .2s ease-out}
+ .tt-menu #modal h2{font-size:27px;margin:0 0 11px}
+ .tt-menu #modal #cartLines{margin:8px 0 12px}
+ .tt-menu #modal :is(.lineitem,.guest-item-copy,.guest-part-heading){min-width:0;overflow-wrap:anywhere}
+ .tt-menu #modal .qty button{min-width:40px;min-height:40px}
+ .tt-menu #modal .modal-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;padding-top:9px}
+ .tt-menu #modal .modal-actions button{min-width:0;min-height:44px;padding-inline:7px;white-space:normal}
+ .tt-tracking #orderSummaryCard>.row:first-child{gap:8px;align-items:center!important}
+ .tt-tracking #orderSummaryCard>.row:first-child>div:first-child{flex:1 1 145px;min-width:0;overflow-wrap:anywhere}
+ .tt-tracking .progress-step{font-size:11px;line-height:1.25}
+ .tt-tracking #helpCard #serviceButtons{gap:7px}
+ .tt-tracking #helpCard .serviceBtn{min-height:71px}
+ .tt-tracking :is(#receiptTools,.wifi-actions) :is(button,.btn){min-height:44px}
+}
+@media(max-width:359px){
+ .tt-menu .cart .checkout svg{display:none}
+ .tt-menu .basket-action{gap:4px}
+ .tt-tracking #orderSummaryCard>.row:first-child>.tools{flex:1 1 100%}
+ .tt-tracking #addMore{justify-content:center;width:100%}
+ .tt-tracking #helpCard .serviceBtn{flex-direction:column;justify-content:center;gap:5px;text-align:center}
+}
+@keyframes tt-mobile-basket-in{from{opacity:.75;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
