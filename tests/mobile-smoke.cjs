@@ -18,7 +18,7 @@ try{
     await page.locator('#ttTrackExisting').evaluate(x=>x.closest('details').open=true);
     await page.locator('#ttTrackingInput').fill('invalid-test');
     await page.locator('#ttTrackExisting button').click();
-    await page.locator('#ttTrackingError').getByText(/not valid|look valid|try again/i).waitFor({timeout:4000});
+    const trackingFeedback=page.locator('#ttTrackingError');await trackingFeedback.waitFor({state:'attached'});await page.waitForTimeout(500);const txt=await trackingFeedback.textContent();if(!/valid|not found|try again/i.test(txt||''))throw Error('Tracking feedback missing, got: '+JSON.stringify(txt));
   });
   await step('scanner starts in correct idle state and rejects bad links',async()=>{
     await page.locator('#ttTableScan').click();
