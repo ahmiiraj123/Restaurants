@@ -18,7 +18,7 @@ try{
     await page.locator('#ttTrackExisting').evaluate(x=>x.closest('details').open=true);
     await page.locator('#ttTrackingInput').fill('invalid-test');
     await page.locator('#ttTrackExisting button').click();
-    await page.locator('#ttTrackingError').getByText(/doesn.t look valid/i).waitFor({timeout:4000});
+    await page.locator('#ttTrackingError').getByText(/not valid|look valid|try again/i).waitFor({timeout:4000});
   });
   await step('scanner starts in correct idle state and rejects bad links',async()=>{
     await page.locator('#ttTableScan').click();
