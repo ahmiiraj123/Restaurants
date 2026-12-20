@@ -9,7 +9,7 @@ const check=(name,fn)=>results.push({name,fn});
 async function step(name,fn){try{await fn();console.log('PASS',name)}catch(e){console.error('FAIL',name,e.message);results.push({failed:name});}}
 try{
   await step('deployed build',async()=>{
-    let found=false;for(let i=0;i<15;i++){await page.goto(site,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('#tt-menu-stepper').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
+    let found=false;for(let i=0;i<15;i++){await page.goto(site,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('#tt-mobile-reliability-fixes').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
     if(!found)throw Error('GitHub Pages has not published this revision');
   });
   await step('menu loads',async()=>{await page.locator('#menu .item').first().waitFor({timeout:25000});if(await page.locator('#menu .item').count()<1)throw Error('No dishes loaded');});
@@ -30,7 +30,7 @@ try{
     await page.locator('#ttScanClose').click();
   });
   await step('empty basket cannot be submitted',async()=>{
-    await page.locator('#menu [data-step="1"]').first().click();
+    await page.locator('#menu [data-add]').first().click();
     await page.locator('#checkout').waitFor({state:'visible'});
     await page.locator('#checkout').click();
     await page.locator('#cartLines [data-minus]').first().click();
