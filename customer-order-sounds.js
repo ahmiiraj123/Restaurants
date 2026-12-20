@@ -21,7 +21,7 @@
   function updateButton() {
     const on = !muted && wanted;
     const playingAllowed = audio?.state === 'running';
-    button.textContent = on ? 'Disable sound' : 'Enable sound';
+    button.textContent = on ? '♪ Sound on' : '♪ Sound off';
     button.setAttribute('aria-pressed', String(on));
     button.dataset.soundState = muted ? 'muted' : on ? playingAllowed ? 'enabled' : 'armed' : 'waiting';
     button.title = on && !playingAllowed ? 'Sound is on. Your browser may need a tap anywhere on this page before it can play.' : '';

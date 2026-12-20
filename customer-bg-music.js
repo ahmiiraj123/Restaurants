@@ -7,14 +7,14 @@
  const track=new URL("thyme-evening-loop.mp3?v=20261213-evening",script.src);
  const key="tt-customer-bg-music",storage=window;
  function preferred(){
-  for(const area of ["localStorage","sessionStorage"]){try{const value=storage[area].getItem(key);if(value!==null)return value!=="off";}catch{}}
-  return true;
+  for(const area of ["localStorage","sessionStorage"]){try{const value=storage[area].getItem(key);if(value!==null)return value==="on";}catch{}}
+  return false;
  }
  function remember(){for(const area of ["localStorage","sessionStorage"]){try{storage[area].setItem(key,enabled?"on":"off");}catch{}}}
  let enabled=preferred(),activated=false,music,playingRequest,printing=false,leaving=false,isPlaying=false;
  function render(){
   const state=!enabled?"muted":music?.error?"unavailable":isPlaying?"playing":"armed";
-  button.textContent=enabled?"Disable BG music":"Enable BG music";
+  button.textContent=enabled?"♫ Music on":"♫ Music off";
   button.setAttribute("aria-pressed",String(enabled));
   button.dataset.musicState=state;
   button.title=state==="armed"?"Background music will play after you interact with this page.":state==="unavailable"?"Music could not load. Tap to turn it off, then enable it to retry.":"";
