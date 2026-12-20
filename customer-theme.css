@@ -219,16 +219,3 @@ body.tt-customer{--tt-ink:#302123;--tt-plum:#4a2331;--tt-plum-deep:#351923;--tt-
 }
 @keyframes tt-mobile-basket-in{from{opacity:.75;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
 
-/* Mobile clarity: keep audio labels visible, preserve horizontal categories and readable basket text. */
-@media(max-width:619px){
- .tt-customer .tt-top{flex-wrap:wrap;align-items:center}
- .tt-customer .tt-audio-controls{flex:0 0 100%;max-width:100%;justify-content:flex-end;flex-wrap:wrap;margin:0}
- .tt-customer .tt-audio-controls button:is(#customerSoundToggle,#customerMusicToggle){width:auto;min-width:108px;height:44px;padding:8px 12px;gap:7px;font-size:12px;position:relative}
- .tt-customer .tt-audio-controls button[aria-pressed=false]::after{left:12px;top:23px;width:18px;height:2px}
- .tt-menu #currencyLabel{max-width:none;white-space:nowrap}
- .tt-menu .tt-category-track{display:flex;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
- .tt-menu #menu .dishart{height:105px;max-height:105px;aspect-ratio:auto}
- .tt-menu .basket-copy small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
- .tt-menu #modal .qty button{min-width:44px;min-height:44px}
- .tt-menu .cart{margin-bottom:12px}
-}
