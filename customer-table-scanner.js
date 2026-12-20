@@ -107,7 +107,7 @@ function initialise(){
   clearTimeout(timer);timer=0;const stream=active;active=null;clearStream(stream);
   video.pause();video.srcObject=null;video.hidden=true;viewport.hidden=true;
   cameraCanvas.width=cameraCanvas.height=0;imageCanvas.width=imageCanvas.height=0;
-  camera.disabled=false;camera.hidden=!cameraSupported();stop.hidden=true;photo.disabled=false;
+  camera.disabled=false;camera.hidden=!cameraSupported();stop.hidden=true;stop.disabled=true;photo.disabled=false;
  }
  function closeDialog(){
   clearWork();input.value="";file.value="";
@@ -160,7 +160,7 @@ function initialise(){
   if(camera.disabled||!dialog.open||navigating||launch.hidden)return;
   if(!cameraSupported()){message("Camera access is unavailable here. Choose a QR photo or paste the link.",true);return}
   clearWork();const g=generation;mode="camera";
-  camera.disabled=true;stop.hidden=false;
+  camera.disabled=true;stop.hidden=false;stop.disabled=false;
   message("Allow camera access to scan the QR on your table.");
   let requested;const finishProgress=scanProgress("Opening your camera…");
   try{
@@ -238,8 +238,8 @@ function initialise(){
   if(dialog.open||launch.hidden)return;
   navigating=false;invalidAt=0;camera.hidden=!cameraSupported();
   if(typeof dialog.showModal==="function")dialog.showModal();else{fallbackDialog=true;dialog.setAttribute("open","");dialog.setAttribute("aria-modal","true")}
-  if(cameraSupported()){void startCamera();stop.focus()}
-  else{message("Choose a photo of your table QR or paste its link below.");photo.focus();}
+  message(cameraSupported()?"Tap Start camera to scan your table QR, or paste a table link below.":"Choose a photo of your table QR or paste its link below.");
+  camera.disabled=!cameraSupported();stop.disabled=true;stop.hidden=true;cameraSupported()?camera.focus():photo.focus();
  };
  close.onclick=closeDialog;
  camera.onclick=()=>void startCamera();
@@ -250,7 +250,7 @@ function initialise(){
  dialog.addEventListener("cancel",event=>{event.preventDefault();closeDialog()});
  manual.addEventListener("submit",event=>{
   event.preventDefault();
-  if(!openTable(input.value)){message("Paste a valid Table & Thyme table QR link.",true);input.focus()}
+  if(!openTable(input.value)){message("That table link is not valid. Check the address and try again.",true);input.focus()}
  });
  document.addEventListener("tt:table-lock",()=>{if(dialog.open)closeDialog();else clearWork()});
  window.addEventListener("pagehide",clearWork);
