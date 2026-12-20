@@ -613,7 +613,7 @@ window.addEventListener("storage",e=>{
  if(stored&&(stored.table!==table?.qr_token||(tableSessionId&&stored.id!==tableSessionId))){setScannerAvailable(false);location.reload()}
 });
 (()=>{const form=el("ttTrackExisting"),field=el("ttTrackingInput"),message=el("ttTrackingError"),submit=form?.querySelector('button[type="submit"]');if(!form||!field||!submit)return;form.setAttribute("novalidate","");
-form.addEventListener("submit",async event=>{event.preventDefault();let url;try{url=new URL(field.value.trim());if(url.origin!==location.origin||!url.pathname.endsWith("/Restaurants/order-status.html"))throw Error("invalid");
+form.addEventListener("submit",async event=>{event.preventDefault();event.stopImmediatePropagation();let url;try{url=new URL(field.value.trim());if(url.origin!==location.origin||!url.pathname.endsWith("/Restaurants/order-status.html"))throw Error("invalid");
 const id=url.searchParams.get("order"),access=url.searchParams.get("access"),token=url.searchParams.get("table");if(!/^[a-f0-9-]{36}$/i.test(id||"")||!(/^[a-f0-9-]{36}$/i.test(access||"")||/^[a-f0-9-]{36}$/i.test(token||"")))throw Error("invalid");
 message.textContent="Checking your order…";submit.disabled=true;const check=access?await db.rpc("get_order_status_by_access_token",{p_order_id:id,p_access_token:access}):await db.rpc("get_qr_order_status",{p_order_id:id,p_qr_token:token});if(check.error||!check.data?.length){message.textContent="Order not found. Check the tracking link and try again.";return}location.assign(url.href);
 }catch{message.textContent="That order link doesn’t look valid. Check it and try again."}finally{submit.disabled=false}})})();
