@@ -191,3 +191,15 @@
   }
   @media(prefers-reduced-motion:reduce){body[data-sq-ui] *,body[data-sq-ui] *::before,body[data-sq-ui] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 }
+
+/* Visual QA follow-up: preserve readable metadata on dark team headers,
+   and keep QR page gutters from doubling on compact screens. */
+@media screen {
+  body[data-sq-ui] .tt-appbar :is(.release-stamp,.tt-subtitle,.muted) {color:#c4d5dd}
+  body[data-sq-ui="login"] #soundToggle {background:var(--sq-tint);color:var(--sq-teal-dark);border:1px solid #c0d9d4;border-radius:11px}
+  body[data-sq-ui="board"] .tt-appbar button {background:#203e50!important;color:#f6fbfd!important;border:1px solid #476273;border-radius:10px}
+  body[data-sq-ui="board"] .tt-appbar button:hover {background:#31576a!important}
+  body[data-sq-ui="qr"] .qr-layout{padding-inline:0}
+  body[data-sq-ui] #tt-staff-progress{background:#d7e9e5}
+  body[data-sq-ui] #tt-staff-progress::after{background:linear-gradient(90deg,#086b66,#65c5b6)}
+}

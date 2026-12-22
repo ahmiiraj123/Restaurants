@@ -9,7 +9,7 @@ const check=(name,fn)=>results.push({name,fn});
 async function step(name,fn){try{await fn();console.log('PASS',name)}catch(e){console.error('FAIL',name,e.message);results.push({failed:name});}}
 try{
   await step('deployed build',async()=>{
-    let found=false;for(let i=0;i<15;i++){await page.goto(site,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('body[data-sq-ui=menu]').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
+    let found=false;for(let i=0;i<15;i++){await page.goto(site,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('link[href*="softqira.css?v=20261222-sq2"]').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
     if(!found)throw Error('GitHub Pages has not published this revision');
   });
   await step('menu loads',async()=>{await page.locator('#menu .item').first().waitFor({timeout:25000});if(await page.locator('#menu .item').count()<1)throw Error('No dishes loaded');});
@@ -61,19 +61,22 @@ try{
   });
   await step('public tracking, feedback, session, display and not-found routes',async()=>{
     for(const [route,kind] of [['order-status.html','tracking'],['session-ended.html','ended'],['rating.html','rating'],['screen.html','board'],['404.html','not-found']]){
-      await page.goto(site+route+'?v=20261222-sq1',{waitUntil:'domcontentloaded'});
+      await page.goto(site+route+'?v=20261222-sq2',{waitUntil:'domcontentloaded'});
       if(!await page.locator('body[data-sq-ui="'+kind+'"]').count())throw Error(route+' release marker missing');
       if(await page.evaluate(()=>document.documentElement.scrollWidth)>450)throw Error(route+' horizontal overflow');
     }
   });
   await step('protected staff routes load and redirect unauthenticated visitors',async()=>{
     for(const route of ['management.html','kitchen.html','waiter.html','settings.html','history.html','qr-codes.html']){
-      const response=await context.request.get(site+route+'?v=20261222-sq1');
-      if(!response.ok()||!(await response.text()).includes('softqira.css?v=20261222-sq1'))throw Error(route+' release not served');
+      const response=await context.request.get(site+route+'?v=20261222-sq2');
+      if(!response.ok()||!(await response.text()).includes('softqira.css?v=20261222-sq2'))throw Error(route+' release not served');
       await page.goto(site+route,{waitUntil:'domcontentloaded'});
       await page.waitForURL('**/admin.html',{timeout:20000});
       await page.locator('#form').waitFor({state:'visible'});
     }
+  });
+  await step('isolated staff presentation at mobile and desktop widths',async()=>{
+    await require('./staff-presentation.cjs').testStaff(browser,site);
   });
 }catch(e){console.error('FATAL',e);results.push({failed:'fatal: '+e.message})}
 await browser.close();
