@@ -9,7 +9,7 @@ const check=(name,fn)=>results.push({name,fn});
 async function step(name,fn){try{await fn();console.log('PASS',name)}catch(e){console.error('FAIL',name,e.message);results.push({failed:name});}}
 try{
   await step('deployed build',async()=>{
-    let found=false;for(let i=0;i<15;i++){await page.goto(site,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('link[href*="softqira.css?v=20261222-sq2"]').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
+    let found=false;for(let i=0;i<15;i++){await page.goto(site+'?v=20261222-sq2-smoke-'+Date.now()+'-'+i,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('link[href*="softqira.css?v=20261222-sq2"]').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
     if(!found)throw Error('GitHub Pages has not published this revision');
   });
   await step('menu loads',async()=>{await page.locator('#menu .item').first().waitFor({timeout:25000});if(await page.locator('#menu .item').count()<1)throw Error('No dishes loaded');});
