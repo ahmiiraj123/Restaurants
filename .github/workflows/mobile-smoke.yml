@@ -22,7 +22,7 @@ jobs:
         with:
           name: mobile-smoke-evidence
           path: |
-            mobile-customer.png
-            mobile-admin.png
+            mobile-*.png
+            staff-*.png
             mobile-smoke-results.json
           if-no-files-found: ignore

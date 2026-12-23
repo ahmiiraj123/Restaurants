@@ -84,9 +84,22 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SITE_URL"
-          curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/index.html?v=$GITHUB_SHA" -o /tmp/deployed-index.html
+          # Pages can report success before every CDN path serves this revision.
+          # Keep exact timestamp verification, using unique cache keys and bounded retries.
+          fetch_revision() {
+            local file="$1" expected="$2" target="$3"
+            for attempt in $(seq 1 12); do
+              if curl --retry 2 --retry-delay 1 --retry-all-errors -fsSL "${SITE_URL%/}/$file?v=$GITHUB_SHA-$attempt-$(date +%s)" -o "$target" && grep -Fq -- "$expected" "$target"; then
+                echo "Verified revision: $file"
+                return 0
+              fi
+              sleep 5
+            done
+            echo "Expected revision not served: $file" >&2
+            return 1
+          }
           expected_stamp=$(grep -o '<time id="release-update-time"[^<]*</time>' index.html)
-          grep -Fq "$expected_stamp" /tmp/deployed-index.html
+          fetch_revision index.html "$expected_stamp" /tmp/deployed-index.html
           echo "Verified exact visible timestamp: $expected_stamp"
           grep -q "change_table_session_cart_item" /tmp/deployed-index.html
           grep -q "get_table_session_cart" /tmp/deployed-index.html
@@ -94,9 +107,8 @@ jobs:
           grep -q "host_token" /tmp/deployed-index.html
           grep -Fq 'id="goBackToOrder"' /tmp/deployed-index.html
           for file in management.html kitchen.html admin.html screen.html waiter.html order-status.html 404.html settings.html qr-codes.html history.html; do
-            curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$SITE_URL/$file?v=$GITHUB_SHA" -o "/tmp/$file"
             expected_staff_stamp=$(grep -o '<time class="staff-release-time">[^<]*</time>' "$file")
-            grep -Fq "$expected_staff_stamp" "/tmp/$file"
+            fetch_revision "$file" "$expected_staff_stamp" "/tmp/$file"
           done
           grep -Fq 'id="guestWifiCard"' /tmp/order-status.html
           grep -Fq 'get_order_guest_wifi' /tmp/order-status.html
@@ -158,4 +170,9 @@ jobs:
           done
           grep -Fq 'await ttLoadFeature("https://cdn.jsdelivr.net/npm/jspdf@' /tmp/management.html
           echo "Cold-load assets verified on menu, order status and management"
+          for file in index.html order-status.html session-ended.html rating.html admin.html management.html kitchen.html waiter.html settings.html history.html qr-codes.html screen.html 404.html; do
+            marker=$(grep -o 'softqira.css?v=[^"]*' "$file")
+            fetch_revision "$file" "$marker" "/tmp/warm-$file"
+          done
+          fetch_revision design-tokens.css '--tt-cream:#f8f1e5' /tmp/warm-tokens.css
           echo "Deployment smoke test passed: customer menu and shared-basket/host code are live at $SITE_URL"
