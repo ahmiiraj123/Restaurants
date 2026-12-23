@@ -1,7 +1,7 @@
 /* Table & Thyme · warm hospitality visual system
    Visual-only layer. Existing JS, role checks, IDs, hidden states, and print
    styles remain authoritative. No external font or icon dependency. */
-@import url("./design-tokens.css?v=20261223-warm1");
+@import url("./design-tokens.css?v=20261223-warm2");
 @media screen {
   body[data-sq-ui] {font-family:var(--sq-font);color:var(--sq-ink);background:var(--sq-background);font-variant-numeric:lining-nums}
   body[data-sq-ui] :is(button,a,input,select,textarea,summary):focus-visible {
@@ -341,4 +341,30 @@
     .tt-menu[data-sq-ui] #modal .modal{max-height:calc(100dvh - 18px);border-radius:15px 15px 0 0}
   }
   @media(max-width:340px){.tt-menu[data-sq-ui] #menu{grid-template-columns:1fr}.tt-menu[data-sq-ui] .cart .basket-total{display:none}}
+}
+
+/* Live visual QA: neutral overlays and deliberate compact search geometry. */
+@media screen {
+  .tt-menu[data-sq-ui] #filters .search{flex:0 0 46px!important;height:46px!important;min-height:46px!important;max-height:46px!important;box-sizing:border-box}
+  .tt-menu[data-sq-ui] #filters .tt-category-track{flex:0 0 auto}
+  .tt-customer[data-sq-ui] :is(.modalback,.overlay){background:#272f24a6!important}
+  .tt-customer[data-sq-ui] dialog::backdrop{background:#272f2499!important}
+  .tt-menu[data-sq-ui] .hero{min-height:260px;padding:24px}
+  .tt-menu[data-sq-ui] .hero .hero-actions{margin-top:9px}
+  .tt-menu[data-sq-ui] #menuPanel,.tt-menu[data-sq-ui] .footer,.tt-tracking[data-sq-ui] :is(#orderSummaryCard,#helpCard){scroll-margin-top:86px}
+  .tt-menu[data-sq-ui] #modal .qty button{background:var(--tt-ivory-warm);border-color:var(--tt-warm-line);color:var(--tt-forest)}
+  @media(max-width:619px){
+    .tt-menu[data-sq-ui] .hero{min-height:170px;padding:15px 14px}
+    .tt-menu[data-sq-ui] .hero h1{font-size:30px!important}
+    .tt-menu[data-sq-ui] .hero .eyebrow{font-size:9px}
+    .tt-menu[data-sq-ui] .hero p{line-height:1.35;margin:5px 0 8px}
+    .tt-menu[data-sq-ui] .hero .hero-actions{margin-top:6px}
+    .tt-menu[data-sq-ui] .hero .hero-menu-button,.tt-menu[data-sq-ui] .hero .share-table-button{min-height:36px;padding:5px 9px}
+    .tt-menu[data-sq-ui] #filters{padding:7px;gap:6px}
+    .tt-menu[data-sq-ui] .sectionhead{margin:12px 0 8px}
+    .tt-menu[data-sq-ui] .sectionhead .muted{font-size:11px}
+    .tt-menu[data-sq-ui] #notice{font-size:12px;padding:8px 10px;margin:8px 0}
+    .tt-menu[data-sq-ui] .cart .basket-icon{display:none}
+    .tt-menu[data-sq-ui] .cart{grid-template-columns:minmax(0,1fr) auto}
+  }
 }

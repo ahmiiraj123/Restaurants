@@ -62,7 +62,7 @@
     new MutationObserver(addPhotos).observe(cart,{childList:true,subtree:true});
     const orderType=$('orderType'), tableLabel=$('tableLabel'), advance=$('warmAdvance');
     const updateAdvance=()=>{
-      const tableless=!new URLSearchParams(location.search).get('table');
+      const tableless=!new URLSearchParams(location.search).get('table') && /no table selected|connecting to your table/i.test(tableLabel.textContent);
       advance.hidden=!(tableless&&orderType.value==='dine_in');
     };
     orderType.addEventListener('change',updateAdvance);
