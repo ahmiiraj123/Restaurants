@@ -1,0 +1,93 @@
+/* Presentation only. All writes and navigation that affect orders remain in the
+   existing application handlers; this layer only exposes those same actions. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const icons = {
+    menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+    basket:'<path d="M4 8h16l-2 13H6L4 8ZM8 8l4-5 4 5M9 12v5m6-5v5"/>',
+    orders:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 10h6m-6 4h6"/>',
+    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    help:'<path d="M9 18h6M10 21h4M5 15h14l-2-3V8a5 5 0 0 0-10 0v4l-2 3Z"/>'
+  };
+  const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>';
+  const jump = node => node?.scrollIntoView({block:'start'});
+  const nav = document.querySelector('.warm-bottom-nav');
+  if (!nav) return;
+  for (const b of nav.querySelectorAll('[data-warm-icon]')) b.insertAdjacentHTML('afterbegin',svg(b.dataset.warmIcon));
+  if (document.body.classList.contains('tt-menu')) {
+    const menu = $('menu'), detail = $('ttDishDetail'), cart = $('cartLines');
+    let selectedId = '';
+    let selectedCard = null;
+    const photos = new Map();
+    const currentCard = () => [...menu.querySelectorAll('[data-add]')].find(b=>b.dataset.add===selectedId)?.closest('.item') || (selectedCard?.isConnected?selectedCard:null);
+    function prepareMenu() {
+      menu.querySelectorAll('.item').forEach(card => {
+        const art=card.querySelector('.dishart'), name=card.querySelector('h3')?.textContent, add=card.querySelector('[data-add]'), img=art?.querySelector('img');
+        if (!art||!name) return;
+        art.tabIndex=0;art.setAttribute('role','button');art.setAttribute('aria-label','View details for '+name);
+        if(add){add.setAttribute('aria-label','Add '+name+' to basket');if(img)photos.set(add.dataset.add,img.src)}
+      });
+    }
+    function openDetail(card) {
+      const name=card.querySelector('h3')?.textContent;
+      if(!name)return; selectedCard=card;selectedId=card.querySelector('[data-add]')?.dataset.add||'';
+      detail.querySelector('h2').textContent=name;
+      detail.querySelector('.warm-detail-price').textContent=card.querySelector('.price')?.textContent||'';
+      detail.querySelector('.warm-detail-description').textContent=card.querySelector('.dishbody>p')?.textContent||'';
+      const info=detail.querySelector('.warm-detail-information');
+      info.replaceChildren();
+      const ingredients=card.querySelector('details');
+      if(ingredients){const copy=ingredients.cloneNode(true);copy.open=true;info.append(copy)}
+      info.hidden=!ingredients;
+      const image=detail.querySelector('img'),source=card.querySelector('.dishart img');
+      image.hidden=!source;
+      if(source){image.src=source.src;image.alt=name}else image.removeAttribute('src');
+      const btn=detail.querySelector('.warm-detail-add');
+      btn.disabled=!selectedId;btn.textContent=selectedId?'Add to basket · '+detail.querySelector('.warm-detail-price').textContent:'Currently unavailable';
+      if(!detail.open)detail.showModal();
+    }
+    menu.addEventListener('click',e=>{const art=e.target.closest('.dishart');if(art)openDetail(art.closest('.item'))});
+    menu.addEventListener('keydown',e=>{if(e.target.matches('.dishart')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(e.target.closest('.item'))}});
+    detail.querySelector('.warm-detail-close').addEventListener('click',()=>detail.close());
+    detail.querySelector('.warm-detail-add').addEventListener('click',()=>{
+      const button=currentCard()?.querySelector('[data-add]');
+      if(button&&!button.disabled){detail.close();button.click()}
+    });
+    new MutationObserver(prepareMenu).observe(menu,{childList:true});prepareMenu();
+    const addPhotos=()=>cart.querySelectorAll('.lineitem').forEach(line=>{
+      const id=line.querySelector('[data-minus]')?.dataset.minus;
+      if(!photos.has(id)||line.querySelector('.warm-line-photo'))return;
+      const img=document.createElement('img');img.className='warm-line-photo';img.alt='';img.src=photos.get(id);line.prepend(img);
+    });
+    new MutationObserver(addPhotos).observe(cart,{childList:true,subtree:true});
+    const orderType=$('orderType'), tableLabel=$('tableLabel'), advance=$('warmAdvance');
+    const updateAdvance=()=>{
+      const tableless=!new URLSearchParams(location.search).get('table');
+      advance.hidden=!(tableless&&orderType.value==='dine_in');
+    };
+    orderType.addEventListener('change',updateAdvance);
+    new MutationObserver(updateAdvance).observe(tableLabel,{childList:true,subtree:true});
+    new MutationObserver(updateAdvance).observe($('modal'),{attributes:true,attributeFilter:['style']});
+    updateAdvance();
+    const basket=nav.querySelector('[data-warm-action=basket]');
+    const syncBasket=()=>{basket.disabled=$('checkout').disabled;basket.querySelector('span').textContent='Basket ('+$('basketCount').textContent+')'};
+    new MutationObserver(syncBasket).observe($('checkout'),{attributes:true,attributeFilter:['disabled']});
+    new MutationObserver(syncBasket).observe($('basketCount'),{childList:true,subtree:true});syncBasket();
+    nav.querySelector('[data-warm-action=menu]').onclick=()=>jump($('menuPanel'));
+    basket.onclick=()=>$('checkout').click();
+    nav.querySelector('[data-warm-action=orders]').onclick=()=>{
+      const back=$('returnOrderBar');
+      if(back&&!back.classList.contains('hidden')){$('goBackToOrder').click();return}
+      const form=$('ttTrackExisting');form.closest('details').open=true;jump(form);
+    };
+    nav.querySelector('[data-warm-action=more]').onclick=()=>jump(document.querySelector('.footer'));
+  } else {
+    nav.querySelector('[data-warm-action=orders]').onclick=()=>jump($('orderSummaryCard'));
+    nav.querySelector('[data-warm-action=help]').onclick=()=>jump($('helpCard'));
+    nav.querySelector('[data-warm-action=add]').onclick=()=>{
+      const a=$('addMore');if(a&&!a.classList.contains('hidden')&&a.getAttribute('href')!=='#')a.click();
+    };
+    const sync=()=>{const a=$('addMore');nav.querySelector('[data-warm-action=add]').disabled=!a||a.classList.contains('hidden')||a.getAttribute('href')==='#'};
+    new MutationObserver(sync).observe($('addMore'),{attributes:true});sync();
+  }
+})();
