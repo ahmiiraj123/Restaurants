@@ -1,7 +1,7 @@
 /* Table & Thyme · warm hospitality visual system
    Visual-only layer. Existing JS, role checks, IDs, hidden states, and print
    styles remain authoritative. No external font or icon dependency. */
-@import url("./design-tokens.css?v=20261223-warm3");
+@import url("./design-tokens.css?v=20261223-warm4");
 @media screen {
   body[data-sq-ui] {font-family:var(--sq-font);color:var(--sq-ink);background:var(--sq-background);font-variant-numeric:lining-nums}
   body[data-sq-ui] :is(button,a,input,select,textarea,summary):focus-visible {
@@ -367,4 +367,47 @@
     .tt-menu[data-sq-ui] .cart .basket-icon{display:none}
     .tt-menu[data-sq-ui] .cart{grid-template-columns:minmax(0,1fr) auto}
   }
+}
+
+/* Contact-sheet spacing refinement and warm progress rails.
+   The table chip remains the original live ID updated by the application. */
+@media screen {
+  html:has(body[data-sq-ui])>#tt-staff-progress{background:var(--tt-gold-soft)!important}
+  html:has(body[data-sq-ui])>#tt-staff-progress::after{background:linear-gradient(90deg,var(--tt-forest),var(--tt-gold))!important}
+  body[data-sq-ui] #tt-page-progress i{background:var(--tt-gold)!important}
+  body[data-sq-ui] #tt-page-progress i+i{background:var(--tt-rust)!important}
+  body[data-sq-ui] #tt-page-progress i+i+i{background:var(--tt-forest)!important}
+  .staff-shell[data-sq-ui] :is(h1,h2),.staff-login[data-sq-ui] :is(h1,h2){font-family:var(--tt-display)!important;font-weight:500!important;letter-spacing:-.025em!important;color:var(--tt-forest-deep)}
+  .staff-shell[data-sq-ui] h1{font-weight:500!important}
+  .staff-shell[data-sq-ui] main#mainContent :is(.section,[id="dashboard"],[id="orders"],[id="menu"],[id="requests"],[id="reports"],[id="reviews"],[id="tables"],[id="staff"],[id="retention"],[id="wifi"],[id="branding"],[id="notifications"]){scroll-margin-top:calc(var(--staff-header-height) + 18px)!important}
+  .warm-table-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+  .warm-table-line #tableLabel{background:var(--tt-ivory-warm);color:var(--tt-forest);border:1px solid var(--tt-warm-line);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600}
+  .warm-table-line #ttScanEntry{margin:0;padding:0;min-width:0}
+  .warm-table-line #ttTableScan{min-height:40px;font-size:12px;border-radius:999px;padding:7px 12px}
+  .tt-menu[data-sq-ui] #currencyLabel{white-space:nowrap;max-width:none;text-align:right}
+  @media(max-width:619px){
+    .tt-menu[data-sq-ui] .hero{padding:14px;min-height:162px;margin:5px 0 9px}
+    .tt-menu[data-sq-ui] .hero h1{font-size:29px!important;margin:4px 0}
+    .tt-menu[data-sq-ui] .hero p{font-size:12px;line-height:1.3;margin:3px 0}
+    .tt-menu[data-sq-ui] .hero .eyebrow{font-size:9px}
+    .tt-menu[data-sq-ui] .hero .hero-actions{margin-top:6px}
+    .tt-menu[data-sq-ui] .hero .hero-menu-button{min-height:34px;font-size:11px}
+    .tt-menu[data-sq-ui] #notice{margin:5px 0;padding:6px 9px;line-height:1.3}
+    .tt-menu[data-sq-ui] #filters{margin:8px 0 3px}
+    .tt-menu[data-sq-ui] .sectionhead{margin:8px 0 6px}
+    .tt-menu[data-sq-ui] .cart.warm-empty{display:none}
+    .tt-menu[data-sq-ui] #menu .dishbody{padding:8px}
+    .tt-menu[data-sq-ui] #menu .dishart{aspect-ratio:1.38}
+    .tt-menu[data-sq-ui] .tt-top{min-height:54px}
+    .warm-table-line{margin:6px 0;gap:5px}
+    .warm-table-line #tableLabel{font-size:11px;padding:6px 9px}
+    .warm-table-line #ttTableScan{font-size:11px;min-height:36px;padding:5px 9px}
+    .staff-shell[data-sq-ui] main#mainContent .section{scroll-margin-top:calc(var(--staff-header-height) + 22px)!important}
+    .staff-shell[data-sq-ui] .top{position:sticky;top:0;inset:auto;top:0}
+    .staff-shell[data-sq-ui] main#mainContent{padding-top:18px!important}
+  }
+}
+@media screen and (max-width:850px){
+  .staff-shell[data-sq-ui] main#mainContent>.top{position:sticky;top:0;inset:auto;top:0;width:calc(100% + 32px);margin:-18px -16px 16px;box-sizing:border-box}
+  .staff-shell[data-sq-ui] main#mainContent:has(>.top){padding-top:18px!important}
 }

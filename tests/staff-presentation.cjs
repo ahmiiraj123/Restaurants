@@ -64,7 +64,7 @@ async function testStaff(browser,site){
       for(const p of panels){
         role=p.role;
         const [path,hash]=p.route.split('#');
-        await page.goto(site+path+'?v=20261223-warm3'+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
+        await page.goto(site+path+'?v=20261223-warm4'+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
         await page.locator(p.selector).waitFor({state:'visible',timeout:15000});
         await page.locator(p.content).first().waitFor({state:'visible',timeout:15000});
         if(await page.evaluate(()=>document.documentElement.scrollWidth)>width+2)throw Error(p.route+' horizontal overflow at '+width);
@@ -73,6 +73,8 @@ async function testStaff(browser,site){
         console.log('PASS isolated visual',width,p.role,p.route);
         if(['management.html#dashboard','kitchen.html','waiter.html','settings.html#tables'].includes(p.route))await page.screenshot({path:'staff-'+width+'-'+p.role+'-'+p.route.replace(/[^a-z]/g,'_')+'.png',animations:'disabled'});
         if(p.route==='management.html#dashboard'){
+          const overlap=await page.evaluate(()=>{const header=document.querySelector('.top'),stats=document.querySelector('.dashboard-stats');return stats&&header?stats.getBoundingClientRect().top<header.getBoundingClientRect().bottom:false});
+          if(overlap)throw Error('Management statistics obscured by header at '+width);
           await page.locator('#floorGrid [data-open-table]').first().click();
           await page.locator('#tableDrawer').waitFor({state:'visible'});
           await page.locator('#closeTableDrawer').click();

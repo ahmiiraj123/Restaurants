@@ -70,7 +70,7 @@
     new MutationObserver(updateAdvance).observe($('modal'),{attributes:true,attributeFilter:['style']});
     updateAdvance();
     const basket=nav.querySelector('[data-warm-action=basket]');
-    const syncBasket=()=>{basket.disabled=$('checkout').disabled;basket.querySelector('span').textContent='Basket ('+$('basketCount').textContent+')'};
+    const syncBasket=()=>{basket.disabled=$('checkout').disabled;basket.querySelector('span').textContent='Basket ('+$('basketCount').textContent+')';document.querySelector('.cart').classList.toggle('warm-empty',Number($('basketCount').textContent)===0)};
     new MutationObserver(syncBasket).observe($('checkout'),{attributes:true,attributeFilter:['disabled']});
     new MutationObserver(syncBasket).observe($('basketCount'),{childList:true,subtree:true});syncBasket();
     nav.querySelector('[data-warm-action=menu]').onclick=()=>jump($('menuPanel'));
