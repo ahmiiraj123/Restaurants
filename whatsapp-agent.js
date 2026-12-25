@@ -61,9 +61,9 @@ function renderMenu(){
  if(!agent.menu.length)return;
  for(const item of agent.menu.filter(x=>W.norm(x.name+' '+x.category+' '+x.description).includes(q))){
   const row=el('div',undefined,'dish');row.dataset.menuId=item.id;row.dataset.name=item.name;row.dataset.pence=String(item.pence);
-  const placeholder=el('span',undefined,'dish-placeholder');placeholder.setAttribute('aria-hidden','true');placeholder.textContent='•';
+  const placeholder=el('span',undefined,'dish-placeholder');placeholder.setAttribute('aria-hidden','true');placeholder.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 3v9a3 3 0 0 0 6 0V3M7 3v18M17 3v18m0-18c-3 2-4 6-4 9h4"/></svg>';
   let photo=placeholder;
-  try{const u=new URL(item.image);if(u.protocol==='https:'){const img=el('img');img.src=u.href;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(placeholder);photo=img}}catch{}
+  try{const u=new URL(item.image,location.href);if(item.image&&(u.protocol==='https:'||/^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(item.image))){const img=el('img');img.src=u.href;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(placeholder);photo=img}}catch{}
   const info=el('div',undefined,'dish-info');info.append(el('small',item.category),el('strong',item.name),el('small',W.money(item.pence)));
   const add=el('button','+');add.type='button';add.disabled=agent.stage!=='ordering';add.setAttribute('aria-label','Add '+item.name);add.onclick=()=>change(item.id,1);row.append(photo,info,add);list.append(row)
  }
@@ -71,7 +71,7 @@ function renderMenu(){
 }
 async function loadMenu(){
  if(menuLoading)return;menuLoading=true;$('menuState').textContent='Loading live menu…';$('menuBadge').textContent='Loading';$('retryMenu').hidden=true;
- try{const items=await loadWhatsAppMenu();agent.menu=items;if(!items.length){$('menuBadge').textContent='Unavailable';$('menuState').textContent='No dishes are currently available. Please try again later.';$('retryMenu').hidden=false}else{$('menuBadge').textContent='Live prices';$('menuState').textContent=items.length+' available items · prices in GBP';}render()}
+ try{const items=await loadWhatsAppMenu();agent.menu=items;if(!items.length){$('menuBadge').textContent='Unavailable';$('menuState').textContent='No dishes are currently available. Please try again later.';$('retryMenu').hidden=false}else{$('menuBadge').textContent='Live prices';$('menuState').textContent=items.length+' available items · prices in GBP';if(agent.stage==='ordering'&&!agent.lines().length&&$('messages').children.length===1){const example='2 '+items[0].name+(items[1]?' and a '+items[1].name:'');bubble('The live menu is ready. Try: “'+example+'” or tap Show menu.');}}render()}
  catch(e){$('menuBadge').textContent='Unavailable';$('menuState').textContent='Unable to read the live menu right now. No sample prices are substituted. Please retry.';$('retryMenu').hidden=false}
  finally{menuLoading=false}
 }
@@ -80,6 +80,6 @@ $('resetChat').onclick=()=>{if(agent.lines().length&&agent.stage!=='done'&&!conf
 $('menuSearch').addEventListener('input',renderMenu);$('retryMenu').onclick=loadMenu;$('checkout').onclick=()=>handle('checkout');
 $('cancelPayment').onclick=()=>$('paymentDialog').close();
 $('simulatePayment').onclick=()=>{try{$('simulatePayment').disabled=true;const result=agent.pay();$('paymentDialog').close();reply(result)}catch(e){$('paymentError').textContent='Could not save your demo order in browser storage. Please allow local storage and retry.'}finally{$('simulatePayment').disabled=false}};
-function greet(){bubble('Hello! Welcome to Table & Thyme. I’m your WhatsApp ordering demo assistant. Type a dish name and quantity (for example, “2 dish names and a drink”), or tap Show menu. I’ll check the real menu before adding anything.');}
+function greet(){bubble('Hello! Welcome to Table & Thyme. I’m your WhatsApp ordering demo assistant. Type dish names and quantities, or tap Show menu. I’ll check the real menu before adding anything.');}
 greet();render();loadMenu();
 })();

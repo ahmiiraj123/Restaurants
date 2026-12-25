@@ -174,8 +174,8 @@ jobs:
             marker=$(grep -o 'softqira.css?v=[^"]*' "$file")
             fetch_revision "$file" "$marker" "/tmp/warm-$file"
           done
-          fetch_revision whatsapp-agent.html 'whatsapp-agent.js?v=20261225-wa1' /tmp/whatsapp-agent.html
-          fetch_revision whatsapp-owner.html 'whatsapp-owner.js?v=20261225-wa1' /tmp/whatsapp-owner.html
+          fetch_revision whatsapp-agent.html 'whatsapp-agent.js?v=20261225-wa2' /tmp/whatsapp-agent.html
+          fetch_revision whatsapp-owner.html 'whatsapp-owner.js?v=20261225-wa2' /tmp/whatsapp-owner.html
           grep -Fq 'href="whatsapp-agent.html"' /tmp/deployed-index.html
           grep -Fq 'href="whatsapp-owner.html"' /tmp/management.html
           fetch_revision whatsapp-agent-core.js 'tt-whatsapp-demo-orders-v1' /tmp/whatsapp-agent-core.js
