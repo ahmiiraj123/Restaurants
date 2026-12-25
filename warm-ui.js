@@ -3,6 +3,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const icons = {
+    home:'<path d="M3 10.5 12 3l9 7.5V21H3zM9 21v-7h6v7"/>',
+    scan:'<path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M7 7h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 0h3v3h-3z"/>',
     menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
     basket:'<path d="M4 8h16l-2 13H6L4 8ZM8 8l4-5 4 5M9 12v5m6-5v5"/>',
     orders:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 10h6m-6 4h6"/>',
@@ -21,7 +23,10 @@
     const photos = new Map();
     const currentCard = () => [...menu.querySelectorAll('[data-add]')].find(b=>b.dataset.add===selectedId)?.closest('.item') || (selectedCard?.isConnected?selectedCard:null);
     function prepareMenu() {
+      const all = $('categoryTrack')?.querySelector('[data-cat="All"].active');
+      const feature = all && !$('search').value.trim() ? [...menu.querySelectorAll('.item')].find(c=>c.querySelector('.dishart img') && c.querySelector('[data-add]')) : null;
       menu.querySelectorAll('.item').forEach(card => {
+        card.classList.toggle('tt-featured',card===feature);
         const art=card.querySelector('.dishart'), name=card.querySelector('h3')?.textContent, add=card.querySelector('[data-add]'), img=art?.querySelector('img');
         if (!art||!name) return;
         art.tabIndex=0;art.setAttribute('role','button');art.setAttribute('aria-label','View details for '+name);
@@ -80,7 +85,23 @@
       if(back&&!back.classList.contains('hidden')){$('goBackToOrder').click();return}
       const form=$('ttTrackExisting');form.closest('details').open=true;jump(form);
     };
-    nav.querySelector('[data-warm-action=more]').onclick=()=>jump(document.querySelector('.footer'));
+    nav.querySelector('[data-warm-action=home]').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+    const scan=nav.querySelector('[data-warm-action=scan]'), scanner=$('ttTableScan');
+    const syncScan=()=>{
+      const available=scanner && !scanner.hidden && !scanner.closest('[hidden]') && !scanner.classList.contains('hidden');
+      const share=$('openShareTableHero');
+      const canShare=share && !share.classList.contains('hidden') && !share.closest('.hidden');
+      scan.disabled=!available&&!canShare;
+      scan.querySelector('span').textContent=available?'Scan QR':canShare?'Share table':'Table';
+      scan.setAttribute('aria-label',available?'Scan table QR':canShare?'Share this table':'Table already connected or unavailable');
+    };
+    scan.onclick=()=>{if(!scanner.hidden&&!scanner.closest('[hidden]'))scanner.click();else $('openShareTableHero')?.click()};
+    const scanObserver=new MutationObserver(syncScan);
+    for(const target of [scanner,$('ttScanEntry'),$('openShareTableHero'),document.querySelector('.hero')])if(target)scanObserver.observe(target,{attributes:true,attributeFilter:['hidden','class','style']});
+    syncScan();
+    for(const btn of nav.querySelectorAll('button'))btn.addEventListener('click',()=>{
+      if(['home','menu'].includes(btn.dataset.warmAction)){nav.querySelector('[aria-current]')?.removeAttribute('aria-current');btn.setAttribute('aria-current','page')}
+    });
   } else {
     nav.querySelector('[data-warm-action=orders]').onclick=()=>jump($('orderSummaryCard'));
     nav.querySelector('[data-warm-action=help]').onclick=()=>jump($('helpCard'));

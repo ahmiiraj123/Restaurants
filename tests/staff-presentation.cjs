@@ -64,14 +64,20 @@ async function testStaff(browser,site){
       for(const p of panels){
         role=p.role;
         const [path,hash]=p.route.split('#');
-        await page.goto(site+path+'?v=20261223-warm4'+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
+        await page.goto(site+path+'?v=20261225-ref1'+(hash?'#'+hash:''),{waitUntil:'domcontentloaded'});
         await page.locator(p.selector).waitFor({state:'visible',timeout:15000});
         await page.locator(p.content).first().waitFor({state:'visible',timeout:15000});
         if(await page.evaluate(()=>document.documentElement.scrollWidth)>width+2)throw Error(p.route+' horizontal overflow at '+width);
         const cream=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--tt-cream').trim());
-        if(cream!=='#f8f1e5')throw Error(p.route+' warm tokens missing');
+        if(cream!=='#faf6ef')throw Error(p.route+' warm tokens missing');
         console.log('PASS isolated visual',width,p.role,p.route);
         if(['management.html#dashboard','kitchen.html','waiter.html','settings.html#tables'].includes(p.route))await page.screenshot({path:'staff-'+width+'-'+p.role+'-'+p.route.replace(/[^a-z]/g,'_')+'.png',animations:'disabled'});
+        if(p.route==='kitchen.html'){
+          await page.locator('[data-ref-lane=preparing]').click();
+          if(await page.locator('#accepted').isVisible())throw Error('Kitchen filter did not hide other lanes');
+          await page.locator('[data-ref-lane=all]').click();
+          await page.locator('#accepted .ticket').waitFor({state:'visible'});
+        }
         if(p.route==='management.html#dashboard'){
           const overlap=await page.evaluate(()=>{const header=document.querySelector('.top'),stats=document.querySelector('.dashboard-stats');return stats&&header?stats.getBoundingClientRect().top<header.getBoundingClientRect().bottom:false});
           if(overlap)throw Error('Management statistics obscured by header at '+width);

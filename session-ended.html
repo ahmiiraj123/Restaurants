@@ -48,7 +48,7 @@ document.documentElement.dataset.ttLoadingBoot="";
 const ttEndPageBoot=window.TTLoading.begin();
 document.addEventListener("DOMContentLoaded",()=>{delete document.documentElement.dataset.ttLoadingBoot;ttEndPageBoot()},{once:true});
 </script><script defer src="customer-loading.js?v=20261214-visible-2"></script>
-<link rel="stylesheet" href="softqira.css?v=20261223-warm4"></head><body data-sq-ui="ended" class="tt-session-ended">
+<link rel="stylesheet" href="softqira.css?v=20261225-ref1"></head><body data-sq-ui="ended" class="tt-session-ended">
 <div id="tt-page-progress" data-state="initial" aria-hidden="true"><i></i><i></i><i></i></div><span id="tt-loading-status" role="status" aria-live="polite" aria-atomic="true"></span>
 <main class="wrap">
  <header class="end-top" aria-label="Restaurant branding">
@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded",()=>{delete document.documentElemen
   <p id="receiptQrStatus" class="muted" role="status"></p><div id="receiptCode" aria-label="Receipt QR code"></div>
  </section>
  <section class="section hidden" id="feedbackCard" aria-labelledby="endedFeedbackTitle">
-  <p class="eyebrow">Feedback</p><h2 id="endedFeedbackTitle">Rate your experience</h2><p id="feedbackInvite" class="muted hidden">Tell us how we did on food and service.</p>
+  <p class="eyebrow">Feedback</p><h2 id="endedFeedbackTitle">How was your meal?</h2><p id="feedbackInvite" class="muted hidden">Tell us how we did on food and service.</p>
   <div id="reviewError" class="notice hidden" role="alert"></div>
   <form id="reviewForm"><label class="field">Email address<input id="reviewEmail" type="email" required autocomplete="email" placeholder="you@example.com"></label>
    <div class="ratings"><label class="field">Food rating<select id="foodRating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
@@ -168,4 +168,4 @@ $("reviewForm").onsubmit=TTLoading.wrap("Submitting your feedback…",async e=>{
  }
 });
 TTLoading.run("Loading your visit…",()=>init());
-</script></body></html>
+</script><script src="reference-ui.js?v=20261225-ref1" defer></script></body></html>

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const site='https://ahmiiraj123.github.io/Restaurants/';
-const version='20261225-wa2';
+const version='20261225-ref1';
 (async()=>{
  const browser=await chromium.launch({headless:true});
  const context=await browser.newContext({viewport:{width:440,height:900},deviceScaleFactor:1,isMobile:true,hasTouch:true});

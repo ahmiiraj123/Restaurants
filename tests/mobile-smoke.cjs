@@ -9,20 +9,21 @@ const check=(name,fn)=>results.push({name,fn});
 async function step(name,fn){try{await fn();console.log('PASS',name)}catch(e){console.error('FAIL',name,e.message);results.push({failed:name});}}
 try{
   await step('deployed build',async()=>{
-    let found=false;for(let i=0;i<15;i++){await page.goto(site+'?v=20261223-warm4-smoke-'+Date.now()+'-'+i,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('link[href*="softqira.css?v=20261223-warm4"]').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
+    let found=false;for(let i=0;i<15;i++){await page.goto(site+'?v=20261225-ref1-smoke-'+Date.now()+'-'+i,{waitUntil:'domcontentloaded',timeout:20000});if(await page.locator('link[href*="softqira.css?v=20261225-ref1"]').count()){found=true;break;}await new Promise(r=>setTimeout(r,10000));}
     if(!found)throw Error('GitHub Pages has not published this revision');
   });
   await step('menu loads',async()=>{await page.locator('#menu .item').first().waitFor({timeout:25000});if(await page.locator('#menu .item').count()<1)throw Error('No dishes loaded');});
   await step('warm menu, photography, detail and navigation',async()=>{
     const tokens=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--tt-cream').trim());
-    if(tokens!=='#f8f1e5')throw Error('Warm tokens not loaded: '+tokens);
+    if(tokens!=='#faf6ef')throw Error('Warm tokens not loaded: '+tokens);
     const cols=await page.locator('#menu').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);
-    if(cols!==2)throw Error('Menu not two columns: '+cols);
+    if(cols!==1)throw Error('Menu not compact single-column list: '+cols);
     const searchHeight=await page.locator('#search').evaluate(e=>e.getBoundingClientRect().height);
     if(searchHeight>50||searchHeight<40)throw Error('Search height not compact: '+searchHeight);
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:'mobile-warm-menu.png',animations:'disabled'});
-    await page.locator('#menu .dishart').first().click();
+    await page.locator('#menu .tt-featured').waitFor({state:'visible'});
+    await page.locator('#menu .tt-featured .dishart').click({position:{x:18,y:20}});
     await page.locator('#ttDishDetail[open]').waitFor({state:'visible'});
     if(!(await page.locator('#warmDishTitle').textContent()).trim())throw Error('Dish missing');
     await page.screenshot({path:'mobile-warm-detail.png',animations:'disabled'});
@@ -39,7 +40,7 @@ try{
     const trackingFeedback=page.locator('#ttTrackingError');await trackingFeedback.waitFor({state:'attached'});await page.waitForTimeout(500);const txt=await trackingFeedback.textContent();if(!/valid|not found|try again/i.test(txt||''))throw Error('Tracking feedback missing, got: '+JSON.stringify(txt));
   });
   await step('scanner starts in correct idle state and rejects bad links',async()=>{
-    await page.locator('#ttTableScan').click();
+    await page.locator('.warm-bottom-nav [data-warm-action=scan]').click();
     if(await page.locator('#ttScanStart').isDisabled())throw Error('Start camera disabled');
     if(await page.locator('#ttScanStop').isVisible())throw Error('Stop camera visible before start');
     await page.screenshot({path:'mobile-warm-scanner.png',animations:'disabled'});
@@ -74,7 +75,7 @@ try{
     await page.screenshot({path:'mobile-customer.png',fullPage:true});
   });
   await step('staff inline form validation',async()=>{
-    await page.goto(site+'admin.html?v=20261223-warm4',{waitUntil:'domcontentloaded'});
+    await page.goto(site+'admin.html?v=20261225-ref1',{waitUntil:'domcontentloaded'});
     await page.locator('#form button').click();
     await page.locator('#emailError').getByText(/enter your email/i).waitFor({timeout:4000});
     await page.locator('#passwordError').getByText(/enter your password/i).waitFor({timeout:4000});
@@ -82,15 +83,15 @@ try{
   });
   await step('public tracking, feedback, session, display and not-found routes',async()=>{
     for(const [route,kind] of [['order-status.html','tracking'],['session-ended.html','ended'],['rating.html','rating'],['screen.html','board'],['404.html','not-found']]){
-      await page.goto(site+route+'?v=20261223-warm4',{waitUntil:'domcontentloaded'});
+      await page.goto(site+route+'?v=20261225-ref1',{waitUntil:'domcontentloaded'});
       if(!await page.locator('body[data-sq-ui="'+kind+'"]').count())throw Error(route+' release marker missing');
       if(await page.evaluate(()=>document.documentElement.scrollWidth)>450)throw Error(route+' horizontal overflow');
     }
   });
   await step('protected staff routes load and redirect unauthenticated visitors',async()=>{
     for(const route of ['management.html','kitchen.html','waiter.html','settings.html','history.html','qr-codes.html']){
-      const response=await context.request.get(site+route+'?v=20261223-warm4');
-      if(!response.ok()||!(await response.text()).includes('softqira.css?v=20261223-warm4'))throw Error(route+' release not served');
+      const response=await context.request.get(site+route+'?v=20261225-ref1');
+      if(!response.ok()||!(await response.text()).includes('softqira.css?v=20261225-ref1'))throw Error(route+' release not served');
       await page.goto(site+route,{waitUntil:'domcontentloaded'});
       await page.waitForURL('**/admin.html',{timeout:20000});
       await page.locator('#form').waitFor({state:'visible'});
